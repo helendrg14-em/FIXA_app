@@ -48,7 +48,7 @@ class ServicioFcm : FirebaseMessagingService() {
         )
     }
 
-    /** Tarjeta verde con el logo, FIXA y el estado del reporte. */
+    /** Tarjeta con el logo, FIXA y el estado del reporte. */
     private fun tarjeta(estado: String) =
         RemoteViews(packageName, R.layout.notificacion_fixa).apply {
             setTextViewText(R.id.aviso_estado, estado)
