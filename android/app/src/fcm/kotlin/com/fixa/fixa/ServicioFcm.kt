@@ -8,12 +8,13 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.RemoteViews
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 class ServicioFcm : FirebaseMessagingService() {
     override fun onMessageReceived(mensaje: RemoteMessage) {
-        val aviso = mensaje.notification ?: return
+        val estado = mensaje.data["cuerpo"] ?: mensaje.notification?.body ?: return
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -21,7 +22,7 @@ class ServicioFcm : FirebaseMessagingService() {
         val gestor = getSystemService(NotificationManager::class.java)
         val alerta = if (Build.VERSION.SDK_INT >= 26) {
             gestor.createNotificationChannel(
-                NotificationChannel(CANAL, "Seguimiento de reportes", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CANAL, "Seguimiento de reportes", NotificationManager.IMPORTANCE_HIGH)
             )
             Notification.Builder(this, CANAL)
         } else {
@@ -35,16 +36,26 @@ class ServicioFcm : FirebaseMessagingService() {
         gestor.notify(
             mensaje.messageId?.hashCode() ?: System.currentTimeMillis().toInt(),
             alerta.setSmallIcon(R.drawable.ic_notificacion_fixa)
-                .setContentTitle(aviso.title ?: "FIXA")
-                .setContentText(aviso.body)
-                .setStyle(Notification.BigTextStyle().bigText(aviso.body))
+                .setColor(VERDE)
+                .setContentTitle("FIXA")
+                .setContentText(estado)
+                .setStyle(Notification.DecoratedCustomViewStyle())
+                .setCustomContentView(tarjeta(estado))
+                .setCustomBigContentView(tarjeta(estado))
                 .setContentIntent(abrirApp)
                 .setAutoCancel(true)
                 .build()
         )
     }
 
+    /** Tarjeta verde con el logo, FIXA y el estado del reporte. */
+    private fun tarjeta(estado: String) =
+        RemoteViews(packageName, R.layout.notificacion_fixa).apply {
+            setTextViewText(R.id.aviso_estado, estado)
+        }
+
     private companion object {
-        const val CANAL = "seguimiento_fixa"
+        const val CANAL = "seguimiento_fixa_2"
+        const val VERDE = 0xFF17643A.toInt()
     }
 }
