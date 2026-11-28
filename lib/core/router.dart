@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:go_router/go_router.dart';
 
 import '../data/modelos.dart';
@@ -12,8 +14,12 @@ import '../ui/navegacion_fixa.dart';
 
 GoRouter crearRouter() => GoRouter(
       initialLocation: '/',
+      // Guarda la pila de pantallas para devolverla si Android cerró la app.
+      restorationScopeId: 'navegacion',
+      extraCodec: const _CodecExtra(),
       routes: [
         ShellRoute(
+          restorationScopeId: 'pestanas',
           builder: (_, estado, child) =>
               NavegacionFixa(ruta: estado.uri.path, child: child),
           routes: [
@@ -55,3 +61,56 @@ GoRouter crearRouter() => GoRouter(
         ),
       ],
     );
+
+/// Los datos que viajan entre pantallas también se guardan al restaurar. Sin esto, el
+/// comprobante (código y clave) se perdería si Android cierra la app justo después de enviar.
+class _CodecExtra extends Codec<Object?, Object?> {
+  const _CodecExtra();
+
+  @override
+  Converter<Object?, Object?> get encoder => const _CodificarExtra();
+
+  @override
+  Converter<Object?, Object?> get decoder => const _DecodificarExtra();
+}
+
+class _CodificarExtra extends Converter<Object?, Object?> {
+  const _CodificarExtra();
+
+  @override
+  Object? convert(Object? input) => switch (input) {
+        Credenciales c => {'tipo': 'credenciales', 'datos': c.aJson()},
+        (ReporteCreado creado, bool guardado) => {
+            'tipo': 'enviado',
+            'credenciales': creado.credenciales.aJson(),
+            'unidad': creado.unidad,
+            'esApoyo': creado.esApoyo,
+            'guardado': guardado,
+          },
+        _ => null,
+      };
+}
+
+class _DecodificarExtra extends Converter<Object?, Object?> {
+  const _DecodificarExtra();
+
+  @override
+  Object? convert(Object? input) {
+    if (input is! Map) return null;
+    final json = Map<String, dynamic>.from(input);
+    Credenciales credenciales(Object? datos) =>
+        Credenciales.desdeJson(Map<String, dynamic>.from(datos as Map));
+    return switch (json['tipo']) {
+      'credenciales' => credenciales(json['datos']),
+      'enviado' => (
+          ReporteCreado(
+            credenciales: credenciales(json['credenciales']),
+            unidad: json['unidad'] as String? ?? '',
+            esApoyo: json['esApoyo'] as bool? ?? false,
+          ),
+          json['guardado'] as bool? ?? false,
+        ),
+      _ => null,
+    };
+  }
+}

@@ -5,6 +5,7 @@ import 'package:fixa/core/router.dart';
 
 import 'package:fixa/data/almacen_local.dart';
 import 'package:fixa/data/api_repositorio.dart';
+import 'package:fixa/data/borrador_reporte.dart';
 import 'package:fixa/data/direccion_osm.dart';
 import 'package:fixa/data/mis_reportes.dart';
 import 'package:fixa/data/mock_repositorio.dart';
@@ -16,10 +17,13 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 Future<MisReportes> _abrirApp(WidgetTester tester,
-    [List<Credenciales> guardados = const []]) async {
+    [List<Credenciales> guardados = const [], Borrador? borrador]) async {
   final mis = MisReportes(MockRepositorio(), AlmacenEnMemoria(guardados));
   await tester.pumpWidget(ChangeNotifierProvider.value(
-      value: mis, child: FixaApp(router: crearRouter())));
+      value: mis,
+      child: FixaApp(
+          router: crearRouter(),
+          borrador: AlmacenBorradorEnMemoria(borrador))));
   await tester.pumpAndSettle();
   return mis;
 }
@@ -148,6 +152,76 @@ void main() {
     await tester.tap(find.text('Confirmar ubicación'));
     await tester.pumpAndSettle();
     expect(find.text('Ubicación'), findsOneWidget);
+  });
+
+  test('El borrador del reporte se guarda y se recupera igual', () {
+    final reporte = NuevoReporte(claveIdempotencia: 'clave-borrador')
+      ..categoria = CodigoCategoria.bache
+      ..fichaCategoria = const Categoria(
+          codigo: CodigoCategoria.bache,
+          nombre: 'Baches',
+          descripcion: 'Calle dañada',
+          unidad: 'Vialidad')
+      ..tipo = const TipoIncidencia('bache', 'Bache')
+      ..latitud = -17.7834
+      ..longitud = -63.1821
+      ..direccion = const DireccionOsm(
+          punto: LatLng(-17.7834, -63.1821),
+          titulo: 'Av. Cañoto',
+          detalle: 'Centro')
+      ..descripcion = 'Bache profundo';
+    final foto = Uint8List.fromList([1, 2, 3]);
+    final guardado = Borrador(
+        reporte: reporte..foto = foto,
+        paso: 3,
+        guardarEnCelular: false,
+        guardadoEl: DateTime(2026, 11, 25, 10));
+
+    final leido = Borrador.desdeJson(guardado.aJson(), foto)!;
+
+    expect(leido.paso, 3);
+    expect(leido.guardarEnCelular, isFalse);
+    expect(leido.reporte.claveIdempotencia, 'clave-borrador');
+    expect(leido.reporte.fichaCategoria!.unidadVisible, 'Vialidad');
+    expect(leido.reporte.direccion!.titulo, 'Av. Cañoto');
+    expect(leido.reporte.descripcion, 'Bache profundo');
+    expect(leido.vigente(DateTime(2026, 11, 26, 9)), isTrue);
+    expect(leido.vigente(DateTime(2026, 11, 26, 11)), isFalse);
+    // Sin la foto no se puede quedar en el último paso.
+    expect(Borrador.desdeJson(guardado.aJson(), null)!.paso, 2);
+  });
+
+  testWidgets('Reportar sigue donde se quedó si Android cerró la app',
+      (tester) async {
+    final reporte = NuevoReporte(claveIdempotencia: 'clave-borrador')
+      ..categoria = CodigoCategoria.alumbrado
+      ..fichaCategoria = const Categoria(
+          codigo: CodigoCategoria.alumbrado,
+          nombre: 'Alumbrado',
+          descripcion: 'Foco sin luz')
+      ..tipo = const TipoIncidencia('alumbrado', 'Alumbrado')
+      ..latitud = -17.7834
+      ..longitud = -63.1821
+      ..foto = Uint8List.fromList([1, 2, 3])
+      ..descripcion = 'Poste apagado';
+    await _abrirApp(
+        tester,
+        const [],
+        Borrador(
+            reporte: reporte,
+            paso: 3,
+            guardarEnCelular: true,
+            guardadoEl: DateTime.now()));
+    await _tocarEnInicio(tester, find.text('Reportar un problema'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('3 de 3'), findsOneWidget);
+    expect(find.text('Poste apagado'), findsOneWidget);
+    expect(find.text('Seguimos con tu reporte sin terminar.'), findsOneWidget);
+
+    await tester.tap(find.text('Empezar de nuevo'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 de 3'), findsOneWidget);
   });
 
   testWidgets('Consultar seguimiento con clave equivocada muestra el error',
