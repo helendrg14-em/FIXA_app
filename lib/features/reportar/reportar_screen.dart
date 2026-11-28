@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/tema.dart';
+import '../../data/borrador_reporte.dart';
 import '../../data/mis_reportes.dart';
 import '../../data/modelos.dart';
 import '../../data/notificaciones_fcm.dart';
@@ -27,14 +28,87 @@ String _nuevaClaveIdempotencia() {
 }
 
 class _ReportarScreenState extends State<ReportarScreen> {
-  final _reporte = NuevoReporte(claveIdempotencia: _nuevaClaveIdempotencia());
+  var _reporte = NuevoReporte(claveIdempotencia: _nuevaClaveIdempotencia());
   final _formulario = GlobalKey<FormState>();
   final _notificaciones = NotificacionesFcm();
+  late final AlmacenBorrador _borrador = context.read<AlmacenBorrador>();
+  late final AppLifecycleListener _ciclo;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _aviso;
   int _paso = 1;
   bool _enviando = false;
   bool _guardarEnCelular = true;
+  bool _leyendoBorrador = true;
+  bool _enviado = false;
 
   Repositorio get _repo => context.read<MisReportes>().repositorio;
+
+  @override
+  void initState() {
+    super.initState();
+    // Al salir de la app (o al abrir la cámara) se guarda lo avanzado, por si Android la cierra.
+    _ciclo = AppLifecycleListener(onHide: _guardarBorrador);
+    _recuperarBorrador();
+  }
+
+  @override
+  void dispose() {
+    _ciclo.dispose();
+    // El aviso del borrador es de esta pantalla: no debe seguir en Inicio.
+    _aviso?.close();
+    // Salir de «Reportar» o enviar descarta el borrador. Si Android cierra la app, esto no
+    // se ejecuta y el borrador queda para la próxima vez.
+    _borrador.borrar();
+    super.dispose();
+  }
+
+  Future<void> _recuperarBorrador() async {
+    final borrador = await _borrador.leer();
+    if (!mounted) return;
+    final vigente = borrador != null && borrador.vigente(DateTime.now());
+    setState(() {
+      _leyendoBorrador = false;
+      if (vigente) {
+        _reporte = borrador.reporte;
+        _paso = borrador.paso;
+        _guardarEnCelular = borrador.guardarEnCelular;
+      }
+    });
+    if (!vigente) {
+      if (borrador != null) _borrador.borrar();
+      return;
+    }
+    final aviso = ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: const Text('Seguimos con tu reporte sin terminar.'),
+      duration: const Duration(seconds: 6),
+      action:
+          SnackBarAction(label: 'Empezar de nuevo', onPressed: _empezarDeNuevo),
+    ));
+    _aviso = aviso;
+    aviso.closed.then((_) {
+      if (identical(_aviso, aviso)) _aviso = null;
+    });
+  }
+
+  void _empezarDeNuevo() {
+    if (!mounted || _enviando) return;
+    _borrador.borrar();
+    setState(() {
+      _reporte = NuevoReporte(claveIdempotencia: _nuevaClaveIdempotencia());
+      _paso = 1;
+      _guardarEnCelular = true;
+    });
+  }
+
+  void _guardarBorrador() {
+    // Sin categoría todavía no hay nada que valga la pena recuperar.
+    if (_leyendoBorrador || _enviado || _reporte.categoria == null) return;
+    _borrador.guardar(Borrador(
+      reporte: _reporte,
+      paso: _paso,
+      guardarEnCelular: _guardarEnCelular,
+      guardadoEl: DateTime.now(),
+    ));
+  }
 
   void _atras() {
     if (_enviando) return;
@@ -101,6 +175,8 @@ class _ReportarScreenState extends State<ReportarScreen> {
           credenciales: creado.credenciales,
           unidad: unidad,
           esApoyo: creado.esApoyo);
+      _enviado = true;
+      _borrador.borrar();
       if (mounted) {
         context.pushReplacement('/enviado', extra: (creado, guardado));
       }
@@ -155,13 +231,18 @@ class _ReportarScreenState extends State<ReportarScreen> {
       },
       child: Scaffold(
         appBar: EncabezadoPaso(paso: _paso, onAtras: _atras),
-        body: KeyedSubtree(key: ValueKey(_paso), child: contenido),
+        body: _leyendoBorrador
+            ? const Center(child: CircularProgressIndicator())
+            // La llave cambia también al empezar de nuevo, para que cada paso arranque limpio.
+            : KeyedSubtree(
+                key: ValueKey((_paso, _reporte.claveIdempotencia)),
+                child: contenido),
         bottomNavigationBar: BarraAccion(
           child: BotonPrincipal(
             texto: _paso == 3 ? 'Enviar reporte' : 'Continuar',
             icono: _paso == 3 ? Icons.send_outlined : Icons.arrow_forward,
             cargando: _enviando,
-            onPressed: habilitado ? accion : null,
+            onPressed: habilitado && !_leyendoBorrador ? accion : null,
           ),
         ),
       ),
@@ -243,15 +324,15 @@ class _PasoDetalle extends StatelessWidget {
                       color: FixaColores.hojaOscura, size: 24),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(categoria.codigo.etiqueta,
-                        style: tituloFixa(16)),
+                    child:
+                        Text(categoria.codigo.etiqueta, style: tituloFixa(16)),
                   ),
                 ]),
                 const SizedBox(height: 6),
                 Text(
                   ubicacionVisible,
-                  style: const TextStyle(
-                      fontSize: 13, color: FixaColores.tinta2),
+                  style:
+                      const TextStyle(fontSize: 13, color: FixaColores.tinta2),
                 ),
                 const SizedBox(height: 8),
                 Row(

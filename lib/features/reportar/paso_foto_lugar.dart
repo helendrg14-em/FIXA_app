@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
@@ -37,6 +38,7 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
     if (widget.reporte.latitud == null || widget.reporte.longitud == null) {
       _inicializarUbicacion();
     }
+    _recuperarFotoPerdida();
   }
 
   Future<void> _inicializarUbicacion() async {
@@ -57,18 +59,40 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
   }
 
   /// Toma la foto con la cámara o la elige de la galería del teléfono.
-  Future<void> _elegirFoto(ImageSource origen) async {
+  Future<void> _elegirFoto(ImageSource origen) => _prepararFoto(() async {
+        try {
+          return await _selector.pickImage(source: origen);
+        } catch (_) {
+          // Sin cámara (por ejemplo, en algunos emuladores) se abre la galería.
+          if (origen != ImageSource.camera) rethrow;
+          return await _selector.pickImage(source: ImageSource.gallery);
+        }
+      });
+
+  /// Con poca memoria, Android puede cerrar la app mientras la cámara está abierta. La foto
+  /// tomada queda pendiente y se recupera aquí al volver a este paso.
+  Future<void> _recuperarFotoPerdida() async {
+    if (defaultTargetPlatform != TargetPlatform.android ||
+        widget.reporte.foto != null) {
+      return;
+    }
+    final LostDataResponse perdida;
+    try {
+      perdida = await _selector.retrieveLostData();
+    } catch (_) {
+      return;
+    }
+    final archivo = perdida.file;
+    if (perdida.isEmpty || archivo == null || !mounted) return;
+    await _prepararFoto(() async => archivo);
+  }
+
+  /// Comprime la foto a WebP de hasta 3 MB y la deja en el reporte.
+  Future<void> _prepararFoto(Future<XFile?> Function() obtener) async {
     if (_procesandoFoto) return;
     setState(() => _procesandoFoto = true);
     try {
-      XFile? foto;
-      try {
-        foto = await _selector.pickImage(source: origen);
-      } catch (_) {
-        // Sin cámara (por ejemplo, en algunos emuladores) se abre la galería.
-        if (origen != ImageSource.camera) rethrow;
-        foto = await _selector.pickImage(source: ImageSource.gallery);
-      }
+      final foto = await obtener();
       if (foto == null || !mounted) return;
       for (final calidad in [80, 65, 50]) {
         final webp = await FlutterImageCompress.compressWithFile(

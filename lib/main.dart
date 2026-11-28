@@ -8,6 +8,7 @@ import 'core/router.dart';
 import 'core/tema.dart';
 import 'data/almacen_local.dart';
 import 'data/api_repositorio.dart';
+import 'data/borrador_reporte.dart';
 import 'data/geocodificador_osm.dart';
 import 'data/mis_reportes.dart';
 import 'data/mock_repositorio.dart';
@@ -28,19 +29,25 @@ void main() {
 }
 
 class FixaApp extends StatelessWidget {
-  const FixaApp({super.key, required this.router});
+  FixaApp({super.key, required this.router, AlmacenBorrador? borrador})
+      : borrador = borrador ?? AlmacenBorrador();
   final GoRouter router;
+  final AlmacenBorrador borrador;
 
   @override
   Widget build(BuildContext context) {
-    return Provider(
-        create: (_) => GeocodificadorOsm(),
+    return MultiProvider(
+        providers: [
+          Provider(create: (_) => GeocodificadorOsm()),
+          Provider.value(value: borrador),
+        ],
         child: MaterialApp.router(
           title: 'FIXA',
           debugShowCheckedModeBanner: false,
+          // Si Android cierra la app en segundo plano, al volver abre la misma pantalla.
+          restorationScopeId: 'fixa',
           routerConfig: router,
           theme: crearTema(),
         ));
   }
 }
-
