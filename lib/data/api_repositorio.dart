@@ -157,10 +157,9 @@ class ApiRepositorio implements Repositorio {
     final datos = res.data ?? const {};
     final clave = datos['clave'] as String?;
     if (clave == null) {
-      // 200 sin clave: el mismo reporte ya se había registrado y la clave solo se entrega una vez.
+      // 200 sin clave: el reporte se registró hace más de un día y su clave ya no se vuelve a entregar.
       throw FixaError(
-          'Este reporte ya se registró antes con el código ${datos['codigo']}. '
-          'Búscalo en Mis reportes.');
+          'Este reporte ya se registró antes con el código ${datos['codigo']}.');
     }
     return ReporteCreado(
       credenciales: Credenciales(

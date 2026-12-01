@@ -238,6 +238,35 @@ void main() {
     expect(find.textContaining('no coinciden'), findsOneWidget);
   });
 
+  testWidgets(
+      'El comprobante se recupera del almacén cifrado si Android cerró la app',
+      (tester) async {
+    const credenciales =
+        Credenciales(codigo: 'FX-2026-000777', clave: 'K7M2QP');
+    final almacen = AlmacenEnMemoria();
+    await almacen.escribirComprobante(credenciales);
+    final mis = MisReportes(MockRepositorio(), almacen);
+    final router = crearRouter();
+    final extra = (
+      const ReporteCreado(
+          credenciales: Credenciales(codigo: 'FX-2026-000777', clave: ''),
+          unidad: 'EMACRUZ'),
+      false
+    );
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+        value: mis,
+        child: FixaApp(router: router, borrador: AlmacenBorradorEnMemoria())));
+    router.go('/enviado', extra: extra);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('K7M2QP'), findsOneWidget);
+
+    router.go('/mapa');
+    await tester.pumpAndSettle();
+    expect(await almacen.leerComprobante(), isNull);
+  });
+
   testWidgets('Un reporte cerrado pide la conformidad', (tester) async {
     await _abrirApp(tester, [
       const Credenciales(

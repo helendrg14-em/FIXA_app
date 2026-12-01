@@ -266,21 +266,20 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          reporte.direccion?.titulo ?? 'Av. Cañoto',
+                          reporte.direccion?.titulo ?? reporte.lugarVisible,
                           style: tituloFixa(15),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          reporte.direccion?.detalle ??
-                              (reporte.lugarVisible.isNotEmpty &&
-                                      reporte.lugarVisible != 'Sin ubicación'
-                                  ? reporte.lugarVisible
-                                  : 'Distrito 11 · Centro'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 13, color: FixaColores.tinta2),
-                        ),
+                        if (reporte.direccion?.detalle case final detalle?
+                            when detalle.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            detalle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 13, color: FixaColores.tinta2),
+                          ),
+                        ],
                       ],
                     ),
                   ),
