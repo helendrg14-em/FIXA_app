@@ -68,6 +68,19 @@ class MisReportes extends ChangeNotifier {
     return operacion;
   }
 
+  Future<void> recordarComprobante(Credenciales credenciales) =>
+      _almacen.escribirComprobante(credenciales);
+
+  Future<void> olvidarComprobante() => _almacen.escribirComprobante(null);
+
+  /// Credenciales de un comprobante que Android cerró: de los guardados o del almacén cifrado.
+  Future<Credenciales?> recuperarComprobante(String codigo) async {
+    await cargar();
+    final pendiente = await _almacen.leerComprobante();
+    return credencialesDe(codigo) ??
+        (pendiente?.codigo == codigo ? pendiente : null);
+  }
+
   Future<void> guardar(Credenciales credenciales) => _escribir(
         () => tiene(credenciales.codigo)
             ? _guardados

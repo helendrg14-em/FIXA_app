@@ -138,8 +138,6 @@ class _ReportarScreenState extends State<ReportarScreen> {
             context,
             cercano,
             _reporte.fichaCategoria!,
-            direccion: _reporte.direccion?.titulo ?? _reporte.lugarVisible,
-            fotoFallback: _reporte.foto,
           );
     if (!mounted) return;
     setState(() => _enviando = false);
@@ -159,6 +157,12 @@ class _ReportarScreenState extends State<ReportarScreen> {
       _reporte.tokenDispositivo = await _notificaciones.solicitarToken();
       if (!mounted) return;
       var creado = await pedido();
+      try {
+        // La clave solo se recibe una vez: queda cifrada hasta que el vecino deja el comprobante.
+        await mis.recordarComprobante(creado.credenciales);
+      } on Exception {
+        // Sin almacenamiento, el comprobante igual se muestra en pantalla.
+      }
       var guardado = false;
       if (_guardarEnCelular) {
         try {
@@ -270,16 +274,6 @@ class _PasoDetalle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final categoria = reporte.fichaCategoria!;
-    final direccionTexto = [
-      reporte.direccion?.titulo,
-      reporte.direccion?.detalle,
-    ].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
-
-    final ubicacionVisible = direccionTexto.isNotEmpty
-        ? direccionTexto
-        : (reporte.lugarVisible != 'Sin ubicación'
-            ? reporte.lugarVisible
-            : 'Av. Cañoto · Distrito 11');
 
     return Form(
       key: formulario,
@@ -330,7 +324,7 @@ class _PasoDetalle extends StatelessWidget {
                 ]),
                 const SizedBox(height: 6),
                 Text(
-                  ubicacionVisible,
+                  reporte.lugarVisible,
                   style:
                       const TextStyle(fontSize: 13, color: FixaColores.tinta2),
                 ),

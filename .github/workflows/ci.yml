@@ -26,6 +26,11 @@ jobs:
           cache: true
 
       - run: flutter pub get
+
+      # RNF05: falla si un paquete de pubspec.lock tiene una vulnerabilidad conocida (base OSV).
+      - name: Auditoría de dependencias
+        run: docker run --rm -v "$PWD/pubspec.lock:/src/pubspec.lock:ro" ghcr.io/google/osv-scanner:v2.7.1 scan source --lockfile=/src/pubspec.lock
+
       - run: flutter analyze
       - run: flutter test
 

@@ -23,14 +23,35 @@ class EnviadoScreen extends StatefulWidget {
 class _EnviadoScreenState extends State<EnviadoScreen> {
   final _comprobante = Comprobante();
   bool _exportando = false;
+  late final _mis = context.read<MisReportes>();
+  late Credenciales _credenciales = widget.creado.credenciales;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _preparar());
+  }
+
+  @override
+  void dispose() {
+    // Si Android cierra la app esto no se ejecuta y el comprobante se recupera al volver.
+    _mis.olvidarComprobante().ignore();
+    super.dispose();
+  }
+
+  Future<void> _preparar() async {
+    if (_credenciales.clave.isEmpty) {
+      Credenciales? recuperadas;
+      try {
+        recuperadas = await _mis.recuperarComprobante(_credenciales.codigo);
+      } on Exception {
+        // Sin acceso al almacén no hay clave que mostrar.
+      }
       if (!mounted) return;
-      context.read<MisReportes>().actualizarUno(widget.creado.credenciales);
-    });
+      if (recuperadas == null) return context.go('/mis-reportes');
+      setState(() => _credenciales = recuperadas!);
+    }
+    await _mis.actualizarUno(_credenciales);
   }
 
   Future<void> _exportar(ReporteCreado reporte, {required bool imagen}) async {
@@ -66,9 +87,9 @@ class _EnviadoScreenState extends State<EnviadoScreen> {
   @override
   Widget build(BuildContext context) {
     final seguimiento = context.select(
-        (MisReportes mis) => mis.estadoDe(widget.creado.credenciales.codigo));
+        (MisReportes mis) => mis.estadoDe(_credenciales.codigo));
     final reporte = ReporteCreado(
-      credenciales: widget.creado.credenciales,
+      credenciales: _credenciales,
       unidad: seguimiento?.unidad ?? widget.creado.unidad,
       esApoyo: widget.creado.esApoyo,
     );

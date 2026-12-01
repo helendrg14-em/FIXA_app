@@ -62,8 +62,8 @@ GoRouter crearRouter() => GoRouter(
       ],
     );
 
-/// Los datos que viajan entre pantallas también se guardan al restaurar. Sin esto, el
-/// comprobante (código y clave) se perdería si Android cierra la app justo después de enviar.
+/// Los datos que viajan entre pantallas también se guardan al restaurar, menos la clave: Android
+/// guarda ese estado sin cifrar. Al volver, la pantalla la recupera del almacén cifrado.
 class _CodecExtra extends Codec<Object?, Object?> {
   const _CodecExtra();
 
@@ -79,10 +79,10 @@ class _CodificarExtra extends Converter<Object?, Object?> {
 
   @override
   Object? convert(Object? input) => switch (input) {
-        Credenciales c => {'tipo': 'credenciales', 'datos': c.aJson()},
         (ReporteCreado creado, bool guardado) => {
             'tipo': 'enviado',
-            'credenciales': creado.credenciales.aJson(),
+            'codigo': creado.credenciales.codigo,
+            'categoria': creado.credenciales.categoria,
             'unidad': creado.unidad,
             'esApoyo': creado.esApoyo,
             'guardado': guardado,
@@ -98,13 +98,14 @@ class _DecodificarExtra extends Converter<Object?, Object?> {
   Object? convert(Object? input) {
     if (input is! Map) return null;
     final json = Map<String, dynamic>.from(input);
-    Credenciales credenciales(Object? datos) =>
-        Credenciales.desdeJson(Map<String, dynamic>.from(datos as Map));
     return switch (json['tipo']) {
-      'credenciales' => credenciales(json['datos']),
       'enviado' => (
           ReporteCreado(
-            credenciales: credenciales(json['credenciales']),
+            credenciales: Credenciales(
+              codigo: json['codigo'] as String,
+              clave: '',
+              categoria: json['categoria'] as String?,
+            ),
             unidad: json['unidad'] as String? ?? '',
             esApoyo: json['esApoyo'] as bool? ?? false,
           ),

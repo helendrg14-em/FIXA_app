@@ -1,4 +1,5 @@
 import groovy.json.JsonSlurper
+import java.util.Properties
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android Gradle plugin.
@@ -29,6 +30,12 @@ val firebase = if (configuracionFirebase.isFile) {
     }
 } else {
     emptyMap()
+}
+// Firma del APK publicado: android/key.properties (no se sube a git). Sin ese archivo, como en
+// CI, se usa la firma de depuración y el APK sirve solo para probar.
+val firma = Properties().apply {
+    val archivo = rootProject.file("key.properties")
+    if (archivo.isFile) archivo.inputStream().use { load(it) }
 }
 android {
     namespace = idFixa
@@ -61,9 +68,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (!firma.isEmpty) {
+            create("release") {
+                storeFile = file(firma.getProperty("storeFile"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias")
+                keyPassword = firma.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (firma.isEmpty) "debug" else "release")
         }
     }
 }

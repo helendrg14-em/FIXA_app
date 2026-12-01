@@ -87,6 +87,10 @@ Corren solas en GitHub en cada push y pull request (`.github/workflows/ci.yml`).
 
 ## Publicar el APK
 
+La firma se lee de `android/key.properties` (no se sube a git): `storeFile`, `storePassword`,
+`keyAlias` y `keyPassword`. Sin ese archivo se firma con la clave de depuración de cada PC, y Android
+no deja actualizar un APK firmado con otra. Publiquen siempre con la misma y guarden una copia.
+
 ```bash
 flutter build apk --release
 ```
