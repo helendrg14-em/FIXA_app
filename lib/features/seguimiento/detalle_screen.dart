@@ -148,6 +148,13 @@ class _DetalleScreenState extends State<DetalleScreen> {
                     ],
                     const SizedBox(height: 16),
                     TarjetaFixa(child: AvanceEtapas(estado: s.estado)),
+                    if (s.motivoRechazo case final motivo?) ...[
+                      const SizedBox(height: 16),
+                      Aviso(
+                          titulo: 'Por qué se rechazó',
+                          texto: motivo,
+                          tipo: TipoAviso.atencion),
+                    ],
                     const SizedBox(height: 16),
                     TarjetaFixa(child: _Recorrido(estado: s.estado)),
                     const SizedBox(height: 16),

@@ -140,6 +140,7 @@ class Seguimiento {
     this.revisionDisponibleHasta,
     this.revisionEstado,
     this.revisionRespuesta,
+    this.motivoRechazo,
   });
 
   final String codigo;
@@ -154,6 +155,9 @@ class Seguimiento {
   final DateTime? revisionDisponibleHasta;
   final String? revisionEstado;
   final String? revisionRespuesta;
+
+  /// Por qué el supervisor rechazó el reporte; `null` si no está rechazado.
+  final String? motivoRechazo;
 
   /// El vecino puede confirmar la solución o pedir revisión hasta 15 días después del cierre (R12).
   bool puedeResponderCierre(DateTime ahora) =>
@@ -178,6 +182,7 @@ class Seguimiento {
           DateTime.tryParse(json['revisionDisponibleHasta'] as String? ?? ''),
       revisionEstado: revision?['estado'] as String?,
       revisionRespuesta: revision?['respuesta'] as String?,
+      motivoRechazo: json['motivoRechazo'] as String?,
     );
   }
 }
