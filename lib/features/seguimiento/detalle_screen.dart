@@ -147,7 +147,11 @@ class _DetalleScreenState extends State<DetalleScreen> {
                           style: TextStyle(color: FixaColores.tinta2)),
                     ],
                     const SizedBox(height: 16),
-                    TarjetaFixa(child: AvanceEtapas(estado: s.estado)),
+                    TarjetaFixa(
+                        child: AvanceEtapas(
+                            estado: s.estado,
+                            actualizado:
+                                s.ultimaActualizacion ?? s.fechaRegistro)),
                     if (s.motivoRechazo case final motivo?) ...[
                       const SizedBox(height: 16),
                       Aviso(
@@ -157,20 +161,8 @@ class _DetalleScreenState extends State<DetalleScreen> {
                     ],
                     const SizedBox(height: 16),
                     TarjetaFixa(child: _Recorrido(estado: s.estado)),
-                    const SizedBox(height: 16),
-                    _Fila(
-                        icono: Icons.apartment_outlined,
-                        titulo: 'Lo atiende',
-                        valor: s.unidad ?? 'Por asignar'),
-                    _Fila(
-                        icono: Icons.event_outlined,
-                        titulo: 'Reportado el',
-                        valor: fecha(s.fechaRegistro)),
-                    if (s.ultimaActualizacion != null)
-                      _Fila(
-                          icono: Icons.update,
-                          titulo: 'Última novedad',
-                          valor: fecha(s.ultimaActualizacion!)),
+                    if (s.fechaCierre != null || s.conformidad != null)
+                      const SizedBox(height: 8),
                     if (s.fechaCierre != null)
                       _Fila(
                           icono: Icons.task_alt,

@@ -230,8 +230,11 @@ class Aviso extends StatelessWidget {
 
 /// Las 4 etapas del reporte, con nombre en cada una: el color solo refuerza (accesibilidad).
 class AvanceEtapas extends StatelessWidget {
-  const AvanceEtapas({super.key, required this.estado});
+  const AvanceEtapas({super.key, required this.estado, this.actualizado});
   final EstadoCaso estado;
+
+  /// Fecha de la última novedad del caso, en una línea bajo el estado.
+  final DateTime? actualizado;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +247,8 @@ class AvanceEtapas extends StatelessWidget {
     }
     final actual = etapa.index;
     return Semantics(
-      label: 'Etapa ${actual + 1} de 4: ${estado.texto}',
+      label: 'Etapa ${actual + 1} de 4: ${estado.texto}'
+          '${actualizado == null ? '' : '. Actualizado el ${fecha(actualizado!)}'}',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -271,6 +275,12 @@ class AvanceEtapas extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(estado.texto, style: tituloFixa(20, color: FixaColores.tinta)),
+            if (actualizado case final dia?) ...[
+              const SizedBox(height: 2),
+              Text('Actualizado el ${fecha(dia)}',
+                  style:
+                      const TextStyle(fontSize: 13, color: FixaColores.tinta2)),
+            ],
             const SizedBox(height: 10),
             Row(
               children: [
