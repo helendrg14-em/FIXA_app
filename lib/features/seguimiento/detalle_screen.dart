@@ -7,6 +7,7 @@ import '../../data/modelos.dart';
 import '../../data/notificaciones_fcm.dart';
 import '../../data/repositorio.dart';
 import '../../ui/comunes.dart';
+import '../../ui/icono_categoria.dart';
 import 'conformidad.dart';
 
 /// Detalle de un reporte guardado: etapa, unidad, fechas y conformidad.
@@ -136,8 +137,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   if (error != null) Aviso(texto: error, tipo: TipoAviso.error),
                   if (s != null) ...[
                     Row(children: [
-                      Icon(iconoDe(categoriaPorNombre(s.categoria)),
-                          color: FixaColores.hojaOscura, size: 28),
+                      IconoCategoria(categoriaPorNombre(s.categoria), size: 28),
                       const SizedBox(width: 10),
                       Expanded(child: Text(s.categoria, style: tituloFixa(24))),
                     ]),

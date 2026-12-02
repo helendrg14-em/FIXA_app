@@ -196,6 +196,7 @@ class CasoCercano {
     required this.distanciaMetros,
     required this.vecinosQueReportaron,
     this.desde,
+    this.foto,
   });
 
   final int casoId;
@@ -205,6 +206,12 @@ class CasoCercano {
   final int vecinosQueReportaron;
   final DateTime? desde;
 
+  /// URL de la foto del reporte que ya existe, para comparar antes de apoyarlo.
+  final String? foto;
+
+  String? get miniatura => foto?.replaceFirst(
+      '/image/upload/', '/image/upload/c_fill,w_900,h_500,q_auto,f_auto/');
+
   factory CasoCercano.desdeJson(Map<String, dynamic> json) => CasoCercano(
         casoId: (json['casoId'] as num).toInt(),
         estado: json['estado'] as String? ?? '',
@@ -213,6 +220,7 @@ class CasoCercano {
         vecinosQueReportaron:
             (json['vecinosQueReportaron'] as num?)?.toInt() ?? 1,
         desde: DateTime.tryParse(json['desde'] as String? ?? ''),
+        foto: json['foto'] as String?,
       );
 }
 

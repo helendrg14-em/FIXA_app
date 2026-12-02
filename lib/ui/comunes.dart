@@ -4,14 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/config.dart';
 import '../core/tema.dart';
 import '../data/modelos.dart';
-
-/// Ícono de cada categoría, el mismo en el mapa, el formulario y el historial.
-IconData iconoDe(CodigoCategoria? categoria) => switch (categoria) {
-      CodigoCategoria.bache => Icons.add_road,
-      CodigoCategoria.alumbrado => Icons.lightbulb_outline,
-      CodigoCategoria.residuos => Icons.delete_outline,
-      null => Icons.place_outlined,
-    };
+import 'icono_categoria.dart';
 
 /// Busca la categoría por el nombre que devuelve la API en el seguimiento.
 CodigoCategoria? categoriaPorNombre(String nombre) {
@@ -354,11 +347,13 @@ class TarjetaFixa extends StatelessWidget {
 class IconoFixa extends StatelessWidget {
   const IconoFixa(this.icono,
       {super.key,
+      this.categoria,
       this.fondo = FixaColores.menta,
       this.color = FixaColores.hojaOscura,
       this.tamano = 40});
 
-  final IconData icono;
+  final IconData? icono;
+  final CodigoCategoria? categoria;
   final Color fondo;
   final Color color;
   final double tamano;
@@ -370,7 +365,9 @@ class IconoFixa extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
             color: fondo, borderRadius: BorderRadius.circular(12)),
-        child: Icon(icono, size: 22, color: color),
+        child: icono == null
+            ? IconoCategoria(categoria, size: 24, color: color)
+            : Icon(icono, size: 22, color: color),
       );
 }
 
