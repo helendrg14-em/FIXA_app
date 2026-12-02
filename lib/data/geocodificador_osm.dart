@@ -5,7 +5,7 @@ import 'direccion_osm.dart';
 import 'repositorio.dart';
 
 class GeocodificadorOsm {
-  GeocodificadorOsm({Dio? dio})
+  GeocodificadorOsm({Dio? dio, Dio? sugerencias})
       : _dio = dio ??
             Dio(BaseOptions(
               baseUrl: AppConfig.geocodificadorOsm,
@@ -15,9 +15,19 @@ class GeocodificadorOsm {
               },
               connectTimeout: const Duration(seconds: 8),
               receiveTimeout: const Duration(seconds: 8),
+            )),
+        _sugerencias = sugerencias ??
+            Dio(BaseOptions(
+              baseUrl: AppConfig.sugerenciasOsm,
+              headers: {'User-Agent': 'FIXA (${AppConfig.userAgent})'},
+              connectTimeout: const Duration(seconds: 5),
+              receiveTimeout: const Duration(seconds: 5),
             ));
 
   final Dio _dio;
+  final Dio _sugerencias;
+  final _cacheSugerencias = <String, List<DireccionOsm>>{};
+  CancelToken? _sugerenciaEnCurso;
   final _cache = <String, List<DireccionOsm>>{};
   DateTime? _ultimaConsulta;
   bool _consultando = false;
@@ -57,6 +67,47 @@ class GeocodificadorOsm {
       throw const FixaError('OpenStreetMap no devolvió una dirección válida.');
     } finally {
       _consultando = false;
+    }
+  }
+
+  /// Lugares de Santa Cruz que coinciden con lo escrito. Es una ayuda: si el servicio no
+  /// responde devuelve una lista vacía y el vecino puede pulsar Buscar o mover el mapa.
+  Future<List<DireccionOsm>> sugerir(String texto) async {
+    final consulta = texto.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final clave = consulta.toLowerCase();
+    // La consulta anterior ya no sirve: el texto cambió.
+    _sugerenciaEnCurso?.cancel();
+    if (consulta.isEmpty) return const [];
+    final guardado = _cacheSugerencias[clave];
+    if (guardado != null) return guardado;
+    final cancelar = _sugerenciaEnCurso = CancelToken();
+    try {
+      final res = await _sugerencias.get<Map<String, dynamic>>('/api/',
+          cancelToken: cancelar,
+          queryParameters: {
+            'q': consulta,
+            'lat': AppConfig.latInicial,
+            'lon': AppConfig.lngInicial,
+            'bbox': AppConfig.zonaSugerencias,
+            'limit': 8,
+          });
+      final vistos = <String>{};
+      final lugares = [
+        for (final fila in res.data?['features'] as List? ?? const [])
+          if (DireccionOsm.desdePhoton(Map<String, dynamic>.from(fila as Map))
+              case final lugar?)
+            // OpenStreetMap suele tener el mismo lugar como punto y como edificio.
+            if (vistos.add('${lugar.titulo}|${lugar.detalle}'.toLowerCase()))
+              lugar,
+      ].take(5).toList();
+      if (_cacheSugerencias.length >= 100) {
+        _cacheSugerencias.remove(_cacheSugerencias.keys.first);
+      }
+      return _cacheSugerencias[clave] = lugares;
+    } on DioException {
+      return const [];
+    } on TypeError {
+      return const [];
     }
   }
 }

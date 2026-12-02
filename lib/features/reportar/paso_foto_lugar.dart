@@ -10,8 +10,10 @@ import '../../core/tema.dart';
 import '../../data/direccion_osm.dart';
 import '../../data/modelos.dart';
 import '../../data/repositorio.dart';
+import '../../ui/buscar_direccion.dart';
 import '../../ui/comunes.dart';
 import '../../ui/mapa_osm.dart';
+import '../../ui/pin_categoria.dart';
 
 class PasoFotoLugar extends StatefulWidget {
   const PasoFotoLugar(
@@ -131,8 +133,10 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
     final reporte = widget.reporte;
     final resultado = await Navigator.of(context).push<_Lugar>(
       MaterialPageRoute(
-          builder: (_) =>
-              _EditarLugar(punto: _punto, direccion: reporte.direccion)),
+          builder: (_) => _EditarLugar(
+              categoria: reporte.categoria,
+              punto: _punto,
+              direccion: reporte.direccion)),
     );
     if (!mounted || resultado == null) return;
     reporte
@@ -208,6 +212,11 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
                   ),
                 ],
               ),
+              if (reporte.foto != null) ...[
+                const SizedBox(height: 10),
+                const Text('Evita incluir rostros o placas.',
+                    style: TextStyle(fontSize: 13, color: FixaColores.tinta2)),
+              ],
               // Explica por qué «Continuar» sigue deshabilitado.
               if (reporte.foto == null && !_procesandoFoto) ...[
                 const SizedBox(height: 10),
@@ -250,7 +259,7 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
                         zoom: 16.5,
                         interactivo: false,
                       ),
-                      const Center(child: _PinLugar()),
+                      Center(child: _PinLugar(reporte.categoria)),
                     ],
                   ),
                 ),
@@ -313,27 +322,15 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
   }
 }
 
+/// Pin fijo al centro del mapa, con el color de la categoría elegida. La punta marca el lugar.
 class _PinLugar extends StatelessWidget {
-  const _PinLugar();
+  const _PinLugar(this.categoria);
+  final CodigoCategoria? categoria;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
-          color: FixaColores.hojaOscura,
-          shape: BoxShape.circle,
-          border: Border.all(color: FixaColores.blanco, width: 2.5),
-          boxShadow: const [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 4,
-              offset: Offset(0, 2),
-            )
-          ],
-        ),
-        child:
-            const Icon(Icons.location_on, color: FixaColores.blanco, size: 20),
+  Widget build(BuildContext context) => FractionalTranslation(
+        translation: const Offset(0, -0.5),
+        child: PinCategoria(categoria, size: const Size(38, 50)),
       );
 }
 
@@ -344,7 +341,8 @@ class _Lugar {
 }
 
 class _EditarLugar extends StatefulWidget {
-  const _EditarLugar({this.punto, this.direccion});
+  const _EditarLugar({this.categoria, this.punto, this.direccion});
+  final CodigoCategoria? categoria;
   final LatLng? punto;
   final DireccionOsm? direccion;
 
@@ -402,6 +400,7 @@ class _EditarLugarState extends State<_EditarLugar> {
             children: [
               BuscarDireccion(
                 etiqueta: 'Buscar dirección o referencia',
+                colorLugar: colorCategoria(widget.categoria),
                 alElegir: (direccion) => _elegir(direccion.punto, direccion),
               ),
               const SizedBox(height: 12),
@@ -422,7 +421,8 @@ class _EditarLugarState extends State<_EditarLugar> {
                           _direccion = null;
                         },
                       ),
-                      const IgnorePointer(child: Center(child: _PinLugar())),
+                      IgnorePointer(
+                          child: Center(child: _PinLugar(widget.categoria))),
                       Positioned(
                         right: 8,
                         bottom: 28,

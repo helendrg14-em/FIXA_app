@@ -81,8 +81,7 @@ class _PasoCategoriaState extends State<PasoCategoria> {
       children: [
         Text('¿Qué problema hay?', style: tituloFixa(23)),
         const SizedBox(height: 14),
-        const Text(
-            'Elige una categoría. Nosotros lo enviamos a la unidad responsable.',
+        const Text('Elige una categoría.',
             style: TextStyle(color: FixaColores.tinta2)),
         const SizedBox(height: 16),
         if (_errorCategorias case final error?) ...[
@@ -177,10 +176,10 @@ class _OpcionCategoria extends StatelessWidget {
           child: Row(
             children: [
               IconoFixa(
-                iconoDe(categoria.codigo),
-                fondo: elegida
-                    ? FixaColores.hojaOscura
-                    : const Color(0xFFE8F3EC),
+                null,
+                categoria: categoria.codigo,
+                fondo:
+                    elegida ? FixaColores.hojaOscura : const Color(0xFFE8F3EC),
                 color: elegida ? FixaColores.blanco : FixaColores.hojaOscura,
                 tamano: 44,
               ),

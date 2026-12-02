@@ -11,6 +11,7 @@ import '../../data/modelos.dart';
 import '../../data/notificaciones_fcm.dart';
 import '../../data/repositorio.dart';
 import '../../ui/comunes.dart';
+import '../../ui/icono_categoria.dart';
 import 'alerta_cercano.dart';
 import 'paso_categoria.dart';
 import 'paso_foto_lugar.dart';
@@ -80,6 +81,8 @@ class _ReportarScreenState extends State<ReportarScreen> {
     final aviso = ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: const Text('Seguimos con tu reporte sin terminar.'),
       duration: const Duration(seconds: 6),
+      // Con una acción, Flutter lo deja fijo si no se indica lo contrario.
+      persist: false,
       action:
           SnackBarAction(label: 'Empezar de nuevo', onPressed: _empezarDeNuevo),
     ));
@@ -314,8 +317,7 @@ class _PasoDetalle extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(children: [
-                  Icon(iconoDe(categoria.codigo),
-                      color: FixaColores.hojaOscura, size: 24),
+                  IconoCategoria(categoria.codigo),
                   const SizedBox(width: 10),
                   Expanded(
                     child:

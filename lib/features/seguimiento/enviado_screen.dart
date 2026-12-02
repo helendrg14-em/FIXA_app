@@ -7,7 +7,9 @@ import '../../core/tema.dart';
 import '../../data/mis_reportes.dart';
 import '../../data/modelos.dart';
 import '../../ui/comunes.dart';
+import '../../ui/icono_categoria.dart';
 import 'comprobante.dart';
+import 'confirmacion.dart';
 
 class EnviadoScreen extends StatefulWidget {
   const EnviadoScreen(
@@ -23,6 +25,8 @@ class EnviadoScreen extends StatefulWidget {
 class _EnviadoScreenState extends State<EnviadoScreen> {
   final _comprobante = Comprobante();
   bool _exportando = false;
+  // Al volver de un cierre de Android la clave llega vacía: el envío ya se había confirmado.
+  late bool _confirmando = widget.creado.credenciales.clave.isNotEmpty;
   late final _mis = context.read<MisReportes>();
   late Credenciales _credenciales = widget.creado.credenciales;
 
@@ -85,9 +89,27 @@ class _EnviadoScreenState extends State<EnviadoScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final seguimiento = context.select(
-        (MisReportes mis) => mis.estadoDe(_credenciales.codigo));
+  Widget build(BuildContext context) => ColoredBox(
+      // Sin este fondo se ve negro un instante al pasar de una pantalla a la otra.
+      color: FixaColores.papel,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: _confirmando
+            ? Confirmacion(
+                texto: widget.creado.esApoyo
+                    ? 'Apoyo\nregistrado'
+                    : 'Reporte\nenviado',
+                alTerminar: () => setState(() => _confirmando = false),
+              )
+            : AnnotatedRegion<SystemUiOverlayStyle>(
+                value: FixaColores.sistema,
+                child: _comprobantePantalla(context),
+              ),
+      ));
+
+  Widget _comprobantePantalla(BuildContext context) {
+    final seguimiento =
+        context.select((MisReportes mis) => mis.estadoDe(_credenciales.codigo));
     final reporte = ReporteCreado(
       credenciales: _credenciales,
       unidad: seguimiento?.unidad ?? widget.creado.unidad,
@@ -133,7 +155,7 @@ class _EnviadoScreenState extends State<EnviadoScreen> {
                       style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 5),
                   Row(children: [
-                    Icon(iconoDe(categoria), color: FixaColores.hojaOscura),
+                    IconoCategoria(categoria),
                     const SizedBox(width: 8),
                     Expanded(
                         child: Text(
@@ -158,7 +180,7 @@ class _EnviadoScreenState extends State<EnviadoScreen> {
                   const Divider(height: 20, color: FixaColores.linea),
                   _Dato(etiqueta: 'Clave privada', valor: credenciales.clave),
                   const SizedBox(height: 13),
-                  Text('Guarda tu clave. No la compartas públicamente.',
+                  Text('Guarda tu clave.',
                       style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),

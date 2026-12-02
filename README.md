@@ -65,7 +65,7 @@ flutter run --dart-define=FIXA_MOCK=true
 
 ## Mapas, fotos y notificaciones
 
-- El mapa toma los casos públicos de FIXA y muestra sus ubicaciones aproximadas sobre OpenStreetMap. La búsqueda consulta Nominatim al pulsar Buscar. Para usar otros servidores compatibles, configura los valores `FIXA_OSM_TILES` y `FIXA_OSM_GEOCODER` con `--dart-define`.
+- El mapa toma los casos públicos de FIXA y muestra sus ubicaciones aproximadas sobre OpenStreetMap. La búsqueda sugiere lugares mientras se escribe con Photon y consulta Nominatim al pulsar Buscar. Para usar otros servidores compatibles, configura los valores `FIXA_OSM_TILES`, `FIXA_OSM_GEOCODER` y `FIXA_OSM_SUGERENCIAS` con `--dart-define`.
 - Las fotos se comprimen a WebP antes de enviarlas a la API de FIXA. La API las sube a Cloudinary con su propia configuración. Los casos cercanos muestran la distancia, el tipo y el estado que devuelve la consulta pública.
 - Para activar FCM en Android, registra `com.fixa.fixa` en el mismo proyecto Firebase que utiliza la API y coloca `google-services.json` en `android/app/` antes de compilar. La app solicita permiso al enviar un reporte o al activar avisos desde el seguimiento. Si Firebase no está configurado, los demás flujos siguen disponibles.
 - El comprobante se puede copiar, guardar como PNG con el selector de archivos de Android o abrir como borrador en el cliente de correo.

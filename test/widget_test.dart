@@ -7,10 +7,16 @@ import 'package:fixa/data/almacen_local.dart';
 import 'package:fixa/data/api_repositorio.dart';
 import 'package:fixa/data/borrador_reporte.dart';
 import 'package:fixa/data/direccion_osm.dart';
+import 'package:fixa/data/geocodificador_osm.dart';
+import 'package:fixa/data/lugares_recientes.dart';
 import 'package:fixa/data/mis_reportes.dart';
 import 'package:fixa/data/mock_repositorio.dart';
 import 'package:fixa/data/modelos.dart';
+import 'package:fixa/features/reportar/alerta_cercano.dart';
+import 'package:fixa/features/seguimiento/confirmacion.dart';
 import 'package:fixa/main.dart';
+import 'package:fixa/ui/buscar_direccion.dart';
+import 'package:fixa/ui/foto_reporte.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -36,6 +42,17 @@ Future<void> _tocarEnInicio(WidgetTester tester, Finder tarjeta) async {
       scrollable: find.byType(Scrollable).first);
   await tester.pumpAndSettle();
   await tester.tap(tarjeta);
+}
+
+/// Historial del buscador sin almacén cifrado, para las pruebas.
+class _RecientesEnMemoria extends LugaresRecientes {
+  List<DireccionOsm> lugares = [];
+
+  @override
+  Future<List<DireccionOsm>> leer() async => lugares;
+
+  @override
+  Future<void> agregar(DireccionOsm lugar) async => lugares = [lugar];
 }
 
 void main() {
@@ -222,6 +239,95 @@ void main() {
     await tester.tap(find.text('Empezar de nuevo'));
     await tester.pumpAndSettle();
     expect(find.text('1 de 3'), findsOneWidget);
+  });
+
+  testWidgets('El aviso de cercano muestra la foto del reporte que ya existe',
+      (tester) async {
+    final caso = CasoCercano.desdeJson(const {
+      'casoId': 7,
+      'estado': 'Recibida',
+      'tipo': 'Bache',
+      'distanciaMetros': 50,
+      'foto': 'https://res.cloudinary.com/fixa/image/upload/v1/original.webp',
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (contexto) => TextButton(
+          onPressed: () => mostrarAlertaCercano(
+              contexto,
+              caso,
+              const Categoria(
+                  codigo: CodigoCategoria.bache,
+                  nombre: 'Baches',
+                  descripcion: '')),
+          child: const Text('Abrir'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+
+    final foto = tester.widget<FotoReporte>(find.byType(FotoReporte));
+    expect(foto.url, contains('original.webp'));
+  });
+
+  testWidgets('El buscador sugiere lugares desde la primera letra',
+      (tester) async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://photon.test'));
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (solicitud, respuesta) {
+      expect(solicitud.queryParameters['q'], 'h');
+      Map<String, dynamic> lugar(String nombre) => {
+            'properties': {'name': nombre, 'district': 'Centro'},
+            'geometry': {
+              'coordinates': [-63.18, -17.78]
+            },
+          };
+      respuesta
+          .resolve(Response(requestOptions: solicitud, statusCode: 200, data: {
+        'features': [
+          lugar('Hipermaxi'),
+          lugar('Hipermaxi'),
+          lugar('Hotel Lido'),
+        ]
+      }));
+    }));
+    DireccionOsm? elegido;
+    final recientes = _RecientesEnMemoria();
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        Provider.value(value: GeocodificadorOsm(sugerencias: dio)),
+        Provider<LugaresRecientes>.value(value: recientes),
+      ],
+      child: MaterialApp(
+          home: Scaffold(
+              body: BuscarDireccion(alElegir: (lugar) => elegido = lugar))),
+    ));
+    await tester.enterText(find.byType(TextField), 'h');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    // El repetido sale una sola vez.
+    expect(
+        find.textContaining('Hipermaxi', findRichText: true), findsOneWidget);
+    await tester.tap(find.textContaining('Hotel Lido', findRichText: true));
+    await tester.pumpAndSettle();
+    expect(elegido!.titulo, 'Hotel Lido');
+    expect(find.textContaining('Hipermaxi', findRichText: true), findsNothing);
+    expect((await recientes.leer()).single.titulo, 'Hotel Lido');
+  });
+
+  testWidgets('La confirmación pasa sola al comprobante en 2 segundos',
+      (tester) async {
+    var terminadas = 0;
+    await tester.pumpWidget(MaterialApp(
+        home: Confirmacion(
+            texto: 'Reporte enviado', alTerminar: () => terminadas++)));
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(find.text('Reporte enviado'), findsOneWidget);
+    expect(terminadas, 0);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(terminadas, 1);
   });
 
   testWidgets('Consultar seguimiento con clave equivocada muestra el error',

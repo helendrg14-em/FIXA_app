@@ -11,8 +11,11 @@ import '../../data/direccion_osm.dart';
 import '../../data/mis_reportes.dart';
 import '../../data/modelos.dart';
 import '../../data/repositorio.dart';
+import '../../ui/buscar_direccion.dart';
 import '../../ui/comunes.dart';
+import '../../ui/foto_reporte.dart';
 import '../../ui/mapa_osm.dart';
+import '../../ui/pin_categoria.dart';
 
 class MapaScreen extends StatefulWidget {
   const MapaScreen({super.key});
@@ -217,7 +220,7 @@ class _MapaScreenState extends State<MapaScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            Text('Toca un pin para ver la foto y el estado del reporte.',
+            Text('Toca un pin para ver el reporte.',
                 style: Theme.of(context).textTheme.bodySmall),
             if (_error case final error?) ...[
               const SizedBox(height: 8),
@@ -244,82 +247,15 @@ class _PinReporte extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Los mismos colores que el mapa del panel web.
-    final color = switch (punto.categoria) {
-      CodigoCategoria.bache => const Color(0xFFD0600B),
-      CodigoCategoria.alumbrado => const Color(0xFFC99A06),
-      CodigoCategoria.residuos => const Color(0xFF1F7D47),
-      null => const Color(0xFF677A64),
-    };
     return Semantics(
       label: punto.categoria?.etiqueta ?? 'Reporte',
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: CustomPaint(painter: _PinGota(color)),
+        child: PinCategoria(punto.categoria),
       ),
     );
-  }
-}
-
-/// Pin en forma de gota con un círculo blanco al centro. La punta queda abajo, sobre el punto.
-class _PinGota extends CustomPainter {
-  const _PinGota(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Se dibuja en una caja de 24 x 32 y se escala al tamaño del marcador.
-    final escala = size.height / 34;
-    canvas
-      ..translate((size.width - 24 * escala) / 2, escala)
-      ..scale(escala);
-    final gota = ui.Path()
-      ..moveTo(12, 32)
-      ..cubicTo(12, 32, 0, 20.8, 0, 11.9)
-      ..cubicTo(0, 5.3, 5.4, 0, 12, 0)
-      ..cubicTo(18.6, 0, 24, 5.3, 24, 11.9)
-      ..cubicTo(24, 20.8, 12, 32, 12, 32)
-      ..close();
-    canvas
-      ..drawShadow(gota, Colors.black, 2, false)
-      ..drawPath(gota, Paint()..color = color)
-      ..drawPath(
-          gota,
-          Paint()
-            ..color = Colors.white
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5)
-      ..drawCircle(const Offset(12, 11.9), 4.6, Paint()..color = Colors.white);
-  }
-
-  @override
-  bool shouldRepaint(_PinGota anterior) => anterior.color != color;
-}
-
-/// Miniatura de la foto del reporte. Mientras carga, o si no hay foto, muestra un ícono.
-class _FotoReporte extends StatelessWidget {
-  const _FotoReporte({required this.url});
-  final String? url;
-
-  @override
-  Widget build(BuildContext context) {
-    const vacio = ColoredBox(
-      color: FixaColores.papel,
-      child:
-          Center(child: Icon(Icons.image_outlined, color: FixaColores.tinta2)),
-    );
-    return url == null
-        ? vacio
-        : Image.network(
-            url!,
-            fit: BoxFit.cover,
-            semanticLabel: 'Foto del problema',
-            loadingBuilder: (_, imagen, progreso) =>
-                progreso == null ? imagen : vacio,
-            errorBuilder: (_, __, ___) => vacio,
-          );
   }
 }
 
@@ -358,7 +294,7 @@ class _GloboReporte extends StatelessWidget {
                       SizedBox(
                         height: _altoFoto,
                         width: ancho,
-                        child: _FotoReporte(url: punto.miniatura),
+                        child: FotoReporte(url: punto.miniatura),
                       ),
                       SizedBox(
                         height: _altoTexto,

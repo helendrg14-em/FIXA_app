@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/tema.dart';
 import '../../data/modelos.dart';
 import '../../ui/comunes.dart';
+import '../../ui/foto_reporte.dart';
 
 Future<bool?> mostrarAlertaCercano(
   BuildContext context,
@@ -47,31 +48,32 @@ Future<bool?> mostrarAlertaCercano(
             Text('¿Es el mismo problema?', style: tituloFixa(22)),
             const SizedBox(height: 6),
             Text(
-              'Ya hay un reporte abierto ${caso.distanciaMetros > 0 ? 'a ${caso.distanciaMetros} m' : 'en este lugar'}. Puedes apoyarlo para evitar duplicarlo.',
+              'Ya hay un reporte abierto ${caso.distanciaMetros > 0 ? 'a ${caso.distanciaMetros} m' : 'en este lugar'}.',
               style: const TextStyle(color: FixaColores.tinta2, fontSize: 14),
             ),
             const SizedBox(height: 14),
+            if (caso.miniatura case final miniatura?) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: AspectRatio(
+                  aspectRatio: 1.8,
+                  child: FotoReporte(
+                      url: miniatura,
+                      semantica: 'Foto del reporte que ya existe'),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(iconoDe(categoria.codigo),
-                    size: 28, color: FixaColores.hojaOscura),
-                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(categoria.codigo.etiqueta, style: tituloFixa(17)),
-                      const SizedBox(height: 4),
-                      Text(
-                        [caso.tipo, categoria.unidadVisible]
-                            .where((texto) => texto.isNotEmpty)
-                            .join(' · '),
-                        style: const TextStyle(
-                            color: FixaColores.tinta2, fontSize: 13),
-                      ),
                       if (caso.desde case final desde?) ...[
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 4),
                         Text(
                           'Reportado el ${fechaCorta(desde)}',
                           style: const TextStyle(

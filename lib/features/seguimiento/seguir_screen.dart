@@ -123,13 +123,8 @@ class _SeguirScreenState extends State<SeguirScreen> {
               const SizedBox(height: 18),
               Text('¿Tienes otro código?', style: tituloFixa(20)),
             ] else
-              Text('Consulta con tu\ncódigo y clave', style: tituloFixa(26)),
-            const SizedBox(height: 16),
-            const Text(
-              'Los encontrarás en el comprobante que recibiste al enviar tu reporte.',
-              style: TextStyle(color: FixaColores.tinta2, fontSize: 14),
-            ),
-            const SizedBox(height: 22),
+              Text('Consulta con tu código y clave', style: tituloFixa(26)),
+            const SizedBox(height: 18),
             Text('Código único', style: tituloFixa(15)),
             const SizedBox(height: 8),
             TextField(
@@ -137,7 +132,7 @@ class _SeguirScreenState extends State<SeguirScreen> {
               readOnly: _buscando,
               textCapitalization: TextCapitalization.characters,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(hintText: 'FX-2026-000418'),
+              decoration: const InputDecoration(hintText: 'Escribe tu código'),
             ),
             const SizedBox(height: 14),
             Text('Clave privada', style: tituloFixa(15)),
@@ -150,7 +145,7 @@ class _SeguirScreenState extends State<SeguirScreen> {
               autocorrect: false,
               enableSuggestions: false,
               decoration: InputDecoration(
-                hintText: '••••••••',
+                hintText: 'Escribe tu clave',
                 suffixIcon: IconButton(
                   tooltip: _verClave ? 'Ocultar la clave' : 'Mostrar la clave',
                   onPressed: () => setState(() => _verClave = !_verClave),
@@ -171,20 +166,6 @@ class _SeguirScreenState extends State<SeguirScreen> {
               icono: Icons.search,
               cargando: _buscando,
               onPressed: _buscar,
-            ),
-            const SizedBox(height: 22),
-            const Row(
-              children: [
-                Icon(Icons.verified_user_outlined,
-                    size: 20, color: FixaColores.hojaOscura),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Tu clave es privada. No la compartas.',
-                    style: TextStyle(fontSize: 13, color: FixaColores.tinta2),
-                  ),
-                ),
-              ],
             ),
           ],
         ),

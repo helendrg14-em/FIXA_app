@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/tema.dart';
 import '../../data/modelos.dart';
 import '../../ui/comunes.dart';
+import '../../ui/icono_categoria.dart';
 
 /// Un reporte guardado en el celular: categoría, código, estado y avance. Se usa en
 /// «Mis reportes» y en «Consultar seguimiento».
@@ -34,7 +35,7 @@ class TarjetaReporte extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(iconoDe(categoria), color: FixaColores.hojaOscura, size: 24),
+              IconoCategoria(categoria),
               const SizedBox(width: 10),
               Expanded(child: Text(titulo, style: tituloFixa(17))),
               const Icon(Icons.chevron_right,

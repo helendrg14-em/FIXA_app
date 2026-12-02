@@ -26,4 +26,14 @@ class AppConfig {
     'FIXA_OSM_GEOCODER',
     defaultValue: 'https://nominatim.openstreetmap.org',
   );
+
+  /// Sugerencias mientras se escribe (Photon, datos de OpenStreetMap, gratis y sin clave).
+  /// Nominatim no permite autocompletar, por eso se usa solo al pulsar Buscar.
+  static const sugerenciasOsm = String.fromEnvironment(
+    'FIXA_OSM_SUGERENCIAS',
+    defaultValue: 'https://photon.komoot.io',
+  );
+
+  /// Santa Cruz de la Sierra y alrededores: oeste, sur, este, norte.
+  static const zonaSugerencias = '-63.35,-17.98,-62.95,-17.60';
 }
