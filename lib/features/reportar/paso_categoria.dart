@@ -179,7 +179,7 @@ class _OpcionCategoria extends StatelessWidget {
                 null,
                 categoria: categoria.codigo,
                 fondo:
-                    elegida ? FixaColores.hojaOscura : const Color(0xFFE8F3EC),
+                    elegida ? FixaColores.hojaOscura : const Color(0xFFE6F0EF),
                 color: elegida ? FixaColores.blanco : FixaColores.hojaOscura,
                 tamano: 44,
               ),

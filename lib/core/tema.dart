@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// Los mismos tonos de la landing (fixa-portal.css en FIXA_back): petróleo, laguna, niebla y sol.
 class FixaColores {
-  static const bosque = Color(0xFF063E2A);
-  static const bosque2 = Color(0xFF124531);
-  static const hojaOscura = Color(0xFF006C46);
-  static const hojaViva = Color(0xFF168359);
-  static const lima = Color(0xFFD8FBE9);
-  static const sol = Color(0xFFFFAB11);
+  static const bosque = Color(0xFF0A3F45);
+  static const bosque2 = Color(0xFF062A30);
+  static const hojaOscura = Color(0xFF0B5559);
+  static const hojaViva = Color(0xFF178582);
+  static const lima = Color(0xFFD9ECEB);
+  static const sol = Color(0xFFFFB524);
   static const solClaro = Color(0xFFFFE7A1);
   static const naranjaSuave = Color(0xFFFFEAE0);
   static const naranjaTexto = Color(0xFF9A4208);
   static const blanco = Color(0xFFFEFEFF);
-  static const papel = Color(0xFFEDF2EE);
-  static const menta = Color(0xFFE5F1E9);
-  static const menta2 = Color(0xFFDDEADA);
-  static const tinta = Color(0xFF111B2D);
-  static const tinta2 = Color(0xFF34465D);
-  static const linea = Color(0xFFC9D5E3);
+  static const papel = Color(0xFFF1F6F6);
+  static const menta = Color(0xFFE6F0EF);
+  static const menta2 = Color(0xFFD3E4E3);
+  static const tinta = Color(0xFF0A2C31);
+  static const tinta2 = Color(0xFF43605F);
+  static const linea = Color(0xFFCBDCDB);
   static const azul = Color(0xFF1C4BE8);
   static const azulSuave = Color(0xFFDBE8FF);
   static const error = Color(0xFFB42318);

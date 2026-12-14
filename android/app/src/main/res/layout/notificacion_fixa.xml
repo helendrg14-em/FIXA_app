@@ -28,7 +28,7 @@
             android:layout_height="wrap_content"
             android:includeFontPadding="false"
             android:text="FIXA"
-            android:textColor="#0B2E22"
+            android:textColor="#0A2C31"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="#3D5247"
+            android:textColor="#43605F"
             android:textSize="13sp" />
 
     </LinearLayout>
