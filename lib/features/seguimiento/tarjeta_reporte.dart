@@ -22,9 +22,6 @@ class TarjetaReporte extends StatelessWidget {
     final categoria = categoriaPorNombre(categoriaApi);
     final titulo = categoria?.etiqueta ??
         (categoriaApi.isEmpty ? 'Reporte' : categoriaApi);
-    final ultimoCambio = detalle?.ultimaActualizacion ??
-        detalle?.fechaCierre ??
-        detalle?.fechaRegistro;
     return TarjetaFixa(
       sombra: false,
       padding: const EdgeInsets.all(16),
@@ -52,32 +49,29 @@ class TarjetaReporte extends StatelessWidget {
               const SizedBox(height: 8),
               Text(unidad, style: tituloFixa(14)),
             ],
-            if (ultimoCambio != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Actualizado: ${fechaCorta(ultimoCambio, incluirHora: true)}',
-                style: const TextStyle(fontSize: 13, color: FixaColores.tinta2),
-              ),
-            ],
             if (detalle.estado.etapa case final etapa?) ...[
-              const SizedBox(height: 8),
-              BarrasFixa(
-                actual: etapa.index + 1,
-                total: Etapa.values.length,
-                color: EstadoFixa.colorDe(detalle.estado),
+              const SizedBox(height: 12),
+              // Sin texto debajo: el lector de pantalla igual anuncia la etapa.
+              Semantics(
+                label: 'Etapa ${etapa.index + 1} de ${Etapa.values.length}',
+                excludeSemantics: true,
+                child: BarrasFixa(
+                  actual: etapa.index + 1,
+                  total: Etapa.values.length,
+                  color: EstadoFixa.colorDe(detalle.estado),
+                ),
               ),
-              const SizedBox(height: 6),
+              // Solo queda el aviso que pide una acción al vecino.
               if (detalle.revisionDisponibleHasta case final limite?
                   when detalle.puedeResponderCierre(DateTime.now()) &&
-                      detalle.conformidad == null)
+                      detalle.conformidad == null) ...[
+                const SizedBox(height: 6),
                 Text('Revisa el cierre hasta el ${fechaCorta(limite)}.',
                     style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: FixaColores.hojaOscura))
-              else
-                const Text('Recibido · Revisión · Atención · Cierre',
-                    style: TextStyle(fontSize: 12, color: FixaColores.tinta2)),
+                        color: FixaColores.hojaOscura)),
+              ],
             ],
           ] else if (error != null)
             Text(error!,

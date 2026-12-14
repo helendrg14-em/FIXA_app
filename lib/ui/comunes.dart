@@ -29,22 +29,48 @@ String fecha(DateTime d) =>
 
 /// Marca de FIXA: el isotipo del logo y el nombre.
 class MarcaFixa extends StatelessWidget {
-  const MarcaFixa({super.key, this.subtitulo = AppConfig.ciudad});
+  const MarcaFixa(
+      {super.key, this.subtitulo = AppConfig.ciudad, this.sobreOscuro = false});
   final String subtitulo;
+
+  /// Versión en blanco, para el encabezado de Inicio.
+  final bool sobreOscuro;
+
+  static const _simbolo = Image(
+      image: AssetImage('assets/logo_simbolo.png'),
+      height: 32,
+      excludeFromSemantics: true);
+
+  /// Pinta el símbolo de blanco y descarta los píxeles casi transparentes que lo rodean.
+  static const _enBlanco = ColorFilter.matrix([
+    0, 0, 0, 0, 255, //
+    0, 0, 0, 0, 255, //
+    0, 0, 0, 0, 255, //
+    0, 0, 0, 2, -255, //
+  ]);
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Image.asset('assets/logo_simbolo.png',
-            height: 32, excludeFromSemantics: true),
+        if (sobreOscuro)
+          const ColorFiltered(colorFilter: _enBlanco, child: _simbolo)
+        else
+          _simbolo,
         const SizedBox(width: 10),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('FIXA', style: tituloFixa(18)),
-            Text(subtitulo, style: Theme.of(context).textTheme.bodySmall),
+            Text('FIXA',
+                style: tituloFixa(18,
+                    color:
+                        sobreOscuro ? FixaColores.blanco : FixaColores.tinta)),
+            Text(subtitulo,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: sobreOscuro ? FixaColores.lima : null)),
           ],
         ),
       ],
@@ -230,8 +256,11 @@ class Aviso extends StatelessWidget {
 
 /// Las 4 etapas del reporte, con nombre en cada una: el color solo refuerza (accesibilidad).
 class AvanceEtapas extends StatelessWidget {
-  const AvanceEtapas({super.key, required this.estado});
+  const AvanceEtapas({super.key, required this.estado, this.actualizado});
   final EstadoCaso estado;
+
+  /// Fecha de la última novedad del caso, en una línea bajo el estado.
+  final DateTime? actualizado;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +273,8 @@ class AvanceEtapas extends StatelessWidget {
     }
     final actual = etapa.index;
     return Semantics(
-      label: 'Etapa ${actual + 1} de 4: ${estado.texto}',
+      label: 'Etapa ${actual + 1} de 4: ${estado.texto}'
+          '${actualizado == null ? '' : '. Actualizado el ${fecha(actualizado!)}'}',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -271,6 +301,12 @@ class AvanceEtapas extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(estado.texto, style: tituloFixa(20, color: FixaColores.tinta)),
+            if (actualizado case final dia?) ...[
+              const SizedBox(height: 2),
+              Text('Actualizado el ${fecha(dia)}',
+                  style:
+                      const TextStyle(fontSize: 13, color: FixaColores.tinta2)),
+            ],
             const SizedBox(height: 10),
             Row(
               children: [
