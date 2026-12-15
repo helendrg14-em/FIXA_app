@@ -5,9 +5,11 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/tema.dart';
 import '../../data/direccion_osm.dart';
+import '../../data/mis_reportes.dart';
 import '../../data/modelos.dart';
 import '../../data/repositorio.dart';
 import '../../ui/buscar_direccion.dart';
@@ -34,13 +36,34 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
   final _selector = ImagePicker();
   bool _procesandoFoto = false;
 
+  /// Casos abiertos de la misma categoría cerca del lugar elegido (R13).
+  List<CasoCercano> _cercanos = [];
+
   @override
   void initState() {
     super.initState();
     if (widget.reporte.latitud == null || widget.reporte.longitud == null) {
       _inicializarUbicacion();
+    } else {
+      _buscarCercanos();
     }
     _recuperarFotoPerdida();
+  }
+
+  Future<void> _buscarCercanos() async {
+    final reporte = widget.reporte;
+    final categoria = reporte.categoria;
+    final punto = _punto;
+    if (categoria == null || punto == null) return;
+    try {
+      final cercanos = await context
+          .read<MisReportes>()
+          .repositorio
+          .cercanos(categoria, punto.latitude, punto.longitude);
+      if (mounted && _punto == punto) setState(() => _cercanos = cercanos);
+    } on FixaError {
+      // Si no responde, el mapa se muestra igual, sin los casos cercanos.
+    }
   }
 
   Future<void> _inicializarUbicacion() async {
@@ -58,6 +81,7 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
         ..longitud = centroFixa.longitude;
       widget.alCambiar();
     }
+    _buscarCercanos();
   }
 
   /// Toma la foto con la cámara o la elige de la galería del teléfono.
@@ -144,6 +168,7 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
       ..longitud = resultado.punto.longitude
       ..direccion = resultado.direccion;
     widget.alCambiar();
+    _buscarCercanos();
   }
 
   LatLng? get _punto {
@@ -258,12 +283,36 @@ class _PasoFotoLugarState extends State<PasoFotoLugar> {
                         centro: punto ?? centroFixa,
                         zoom: 16.5,
                         interactivo: false,
+                        marcadores: [
+                          for (final caso in _cercanos)
+                            if (caso.latitud != null && caso.longitud != null)
+                              Marker(
+                                point: LatLng(caso.latitud!, caso.longitud!),
+                                width: 24,
+                                height: 32,
+                                alignment: Alignment.topCenter,
+                                child: Opacity(
+                                  opacity: 0.75,
+                                  child: PinCategoria(reporte.categoria),
+                                ),
+                              ),
+                        ],
                       ),
                       Center(child: _PinLugar(reporte.categoria)),
                     ],
                   ),
                 ),
               ),
+              if (_cercanos.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _cercanos.length == 1
+                      ? 'Hay 1 reporte abierto cerca. Si es el mismo problema, podrás apoyarlo.'
+                      : 'Hay ${_cercanos.length} reportes abiertos cerca. Si es el mismo problema, podrás apoyarlo.',
+                  style:
+                      const TextStyle(fontSize: 13, color: FixaColores.tinta2),
+                ),
+              ],
               const SizedBox(height: 12),
               Row(
                 children: [

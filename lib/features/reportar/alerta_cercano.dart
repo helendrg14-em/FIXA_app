@@ -71,7 +71,7 @@ Future<bool?> mostrarAlertaCercano(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(categoria.codigo.etiqueta, style: tituloFixa(17)),
+                      Text(categoria.nombre, style: tituloFixa(17)),
                       if (caso.desde case final desde?) ...[
                         const SizedBox(height: 4),
                         Text(

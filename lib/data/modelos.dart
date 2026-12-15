@@ -2,15 +2,12 @@ import 'dart:typed_data';
 
 import 'direccion_osm.dart';
 
-/// Las 3 categorías de FIXA (RN-01). El código es el mismo que usa la API.
+/// Las 3 categorías de FIXA (RN-01). El código es el mismo que usa la API; el nombre y la
+/// unidad que se muestran llegan de la API (GET /categorias).
 enum CodigoCategoria {
-  bache('Bache o calle dañada', 'Baches'),
-  alumbrado('Foco o poste sin luz', 'Luz'),
-  residuos('Basura acumulada', 'Basura');
-
-  const CodigoCategoria(this.etiqueta, this.corta);
-  final String etiqueta;
-  final String corta;
+  bache,
+  alumbrado,
+  residuos;
 
   static CodigoCategoria? desdeApi(String? valor) =>
       CodigoCategoria.values.where((c) => c.name == valor).firstOrNull;
@@ -21,29 +18,23 @@ class Categoria {
       {required this.codigo,
       required this.nombre,
       required this.descripcion,
-      this.unidad});
+      required this.unidad});
 
   final CodigoCategoria codigo;
   final String nombre;
   final String descripcion;
-  final String? unidad;
 
-  String get unidadVisible =>
-      unidad ??
-      switch (codigo) {
-        CodigoCategoria.bache => 'Obras Públicas',
-        CodigoCategoria.alumbrado => 'Alumbrado Público',
-        CodigoCategoria.residuos => 'EMACRUZ',
-      };
+  /// Unidad municipal que atiende la categoría.
+  final String unidad;
 
   static Categoria? desdeJson(Map<String, dynamic> json) {
     final codigo = CodigoCategoria.desdeApi(json['codigo'] as String?);
     if (codigo == null) return null;
     return Categoria(
       codigo: codigo,
-      nombre: json['nombre'] as String? ?? codigo.etiqueta,
+      nombre: json['nombre'] as String? ?? '',
       descripcion: json['descripcion'] as String? ?? '',
-      unidad: json['unidad'] as String?,
+      unidad: json['unidad'] as String? ?? '',
     );
   }
 }
@@ -56,6 +47,9 @@ class TipoIncidencia {
 
   bool get esOtro => valor == 'otro';
 }
+
+/// En alumbrado el vecino indica cuántas luminarias fallan (la API acepta de 1 a 200).
+const maximoLuminarias = 200;
 
 /// Código y clave de un reporte. La clave nunca se muestra en la lista: solo se usa para consultar.
 class Credenciales {
@@ -131,6 +125,7 @@ class Seguimiento {
     required this.codigo,
     required this.estado,
     required this.categoria,
+    this.codigoCategoria,
     this.unidad,
     required this.fechaRegistro,
     this.fechaCierre,
@@ -141,11 +136,13 @@ class Seguimiento {
     this.revisionEstado,
     this.revisionRespuesta,
     this.motivoRechazo,
+    this.fotosCierre = const [],
   });
 
   final String codigo;
   final EstadoCaso estado;
   final String categoria;
+  final CodigoCategoria? codigoCategoria;
   final String? unidad;
   final DateTime fechaRegistro;
   final DateTime? fechaCierre;
@@ -159,7 +156,10 @@ class Seguimiento {
   /// Por qué el supervisor rechazó el reporte; `null` si no está rechazado.
   final String? motivoRechazo;
 
-  /// El vecino puede confirmar la solución o pedir revisión hasta 15 días después del cierre (R12).
+  /// Fotos del trabajo terminado que el supervisor aprobó al cerrar el caso.
+  final List<String> fotosCierre;
+
+  /// El vecino puede confirmar la solución o pedir revisión hasta la fecha que da la API (R12).
   bool puedeResponderCierre(DateTime ahora) =>
       estado.cerrado &&
       revisionDisponibleHasta != null &&
@@ -177,6 +177,8 @@ class Seguimiento {
       codigo: json['codigo'] as String,
       estado: EstadoCaso(json['estado'] as String),
       categoria: json['categoria'] as String? ?? '',
+      codigoCategoria:
+          CodigoCategoria.desdeApi(json['codigoCategoria'] as String?),
       unidad: json['unidad'] as String?,
       fechaRegistro: DateTime.parse(json['fechaRegistro'] as String),
       fechaCierre: DateTime.tryParse(json['fechaCierre'] as String? ?? ''),
@@ -189,6 +191,9 @@ class Seguimiento {
       revisionEstado: revision?['estado'] as String?,
       revisionRespuesta: revision?['respuesta'] as String?,
       motivoRechazo: json['motivoRechazo'] as String?,
+      fotosCierre: [
+        for (final url in json['fotosCierre'] as List? ?? const []) '$url'
+      ],
     );
   }
 }
@@ -203,6 +208,8 @@ class CasoCercano {
     required this.vecinosQueReportaron,
     this.desde,
     this.foto,
+    this.latitud,
+    this.longitud,
   });
 
   final int casoId;
@@ -214,6 +221,10 @@ class CasoCercano {
 
   /// URL de la foto del reporte que ya existe, para comparar antes de apoyarlo.
   final String? foto;
+
+  /// Ubicación aproximada del caso (la API la redondea), para mostrarlo como pin.
+  final double? latitud;
+  final double? longitud;
 
   String? get miniatura => foto?.replaceFirst(
       '/image/upload/', '/image/upload/c_fill,w_900,h_500,q_auto,f_auto/');
@@ -227,6 +238,8 @@ class CasoCercano {
             (json['vecinosQueReportaron'] as num?)?.toInt() ?? 1,
         desde: DateTime.tryParse(json['desde'] as String? ?? ''),
         foto: json['foto'] as String?,
+        latitud: (json['latitud'] as num?)?.toDouble(),
+        longitud: (json['longitud'] as num?)?.toDouble(),
       );
 }
 

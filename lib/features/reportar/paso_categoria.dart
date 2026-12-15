@@ -20,6 +20,8 @@ class PasoCategoria extends StatefulWidget {
 class _PasoCategoriaState extends State<PasoCategoria> {
   List<Categoria>? _categorias;
   String? _errorCategorias;
+  List<TipoIncidencia> _tipos = [];
+  String? _errorTipos;
 
   Repositorio get _repo => context.read<MisReportes>().repositorio;
 
@@ -41,34 +43,45 @@ class _PasoCategoriaState extends State<PasoCategoria> {
   }
 
   Future<void> _cargarTipos(CodigoCategoria codigo) async {
+    setState(() {
+      _tipos = [];
+      _errorTipos = null;
+    });
     try {
       final tipos = await _repo.tipos(codigo);
       if (!mounted || widget.reporte.categoria != codigo) return;
-      if (tipos.isNotEmpty) {
-        final tipoValido =
-            tipos.where((tipo) => !tipo.esOtro).firstOrNull ?? tipos.first;
-        _elegirTipo(tipoValido);
-      }
-    } on FixaError {
-      // La asignación por defecto ya está lista.
+      setState(() => _tipos = tipos);
+    } on FixaError catch (error) {
+      if (mounted) setState(() => _errorTipos = error.mensaje);
     }
   }
 
   void _elegirCategoria(Categoria categoria) {
+    if (widget.reporte.categoria == categoria.codigo) return;
+    // Al cambiar de categoría el vecino vuelve a elegir el tipo.
     widget.reporte
       ..fichaCategoria = categoria
       ..categoria = categoria.codigo
-      ..tipo = TipoIncidencia(categoria.codigo.name, categoria.nombre)
-      ..numeroLuminarias =
-          categoria.codigo == CodigoCategoria.alumbrado ? 1 : null;
+      ..tipo = null
+      ..numeroLuminarias = null;
     widget.alCambiar();
-    setState(() {});
     _cargarTipos(categoria.codigo);
   }
 
   void _elegirTipo(TipoIncidencia tipo) {
-    widget.reporte.tipo = tipo;
-    if (tipo.esOtro) widget.reporte.numeroLuminarias = null;
+    final reporte = widget.reporte;
+    reporte.tipo = tipo;
+    if (pideLuminarias(reporte)) {
+      reporte.numeroLuminarias ??= 1;
+    } else {
+      reporte.numeroLuminarias = null;
+    }
+    widget.alCambiar();
+    setState(() {});
+  }
+
+  void _cambiarLuminarias(int cantidad) {
+    widget.reporte.numeroLuminarias = cantidad.clamp(1, maximoLuminarias);
     widget.alCambiar();
     setState(() {});
   }
@@ -105,6 +118,23 @@ class _PasoCategoriaState extends State<PasoCategoria> {
             ),
             const SizedBox(height: 12),
           ],
+        if (reporte.categoria != null) ...[
+          const SizedBox(height: 8),
+          _ElegirTipo(
+            tipos: _tipos,
+            elegido: reporte.tipo,
+            error: _errorTipos,
+            alElegir: _elegirTipo,
+            alReintentar: () => _cargarTipos(reporte.categoria!),
+          ),
+        ],
+        if (pideLuminarias(reporte)) ...[
+          const SizedBox(height: 16),
+          _ContadorLuminarias(
+            cantidad: reporte.numeroLuminarias ?? 1,
+            alCambiar: _cambiarLuminarias,
+          ),
+        ],
         const SizedBox(height: 16),
         Center(
           child: TextButton.icon(
@@ -156,6 +186,96 @@ class _PasoCategoriaState extends State<PasoCategoria> {
   }
 }
 
+/// En alumbrado, si el tipo no es «Otro», se pregunta cuántas luminarias fallan.
+bool pideLuminarias(NuevoReporte reporte) =>
+    reporte.categoria == CodigoCategoria.alumbrado &&
+    reporte.tipo != null &&
+    !reporte.tipo!.esOtro;
+
+class _ElegirTipo extends StatelessWidget {
+  const _ElegirTipo({
+    required this.tipos,
+    required this.elegido,
+    required this.error,
+    required this.alElegir,
+    required this.alReintentar,
+  });
+  final List<TipoIncidencia> tipos;
+  final TipoIncidencia? elegido;
+  final String? error;
+  final ValueChanged<TipoIncidencia> alElegir;
+  final VoidCallback alReintentar;
+
+  @override
+  Widget build(BuildContext context) {
+    if (error != null) {
+      return Column(children: [
+        Aviso(texto: error!, tipo: TipoAviso.error),
+        TextButton(
+            onPressed: alReintentar,
+            child: const Text('Volver a cargar los tipos')),
+      ]);
+    }
+    if (tipos.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('¿Qué tipo de problema es?', style: tituloFixa(18)),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final tipo in tipos)
+              ChoiceChip(
+                label: Text(tipo.texto),
+                selected: elegido?.valor == tipo.valor,
+                onSelected: (_) => alElegir(tipo),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ContadorLuminarias extends StatelessWidget {
+  const _ContadorLuminarias({required this.cantidad, required this.alCambiar});
+  final int cantidad;
+  final ValueChanged<int> alCambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Expanded(
+          child: Text('¿Cuántas luminarias no funcionan?',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        ),
+        IconButton.outlined(
+          tooltip: 'Una menos',
+          onPressed: cantidad > 1 ? () => alCambiar(cantidad - 1) : null,
+          icon: const Icon(Icons.remove),
+        ),
+        SizedBox(
+          width: 44,
+          child: Text('$cantidad',
+              textAlign: TextAlign.center, style: tituloFixa(20)),
+        ),
+        IconButton.outlined(
+          tooltip: 'Una más',
+          onPressed: cantidad < maximoLuminarias
+              ? () => alCambiar(cantidad + 1)
+              : null,
+          icon: const Icon(Icons.add),
+        ),
+      ],
+    );
+  }
+}
+
 class _OpcionCategoria extends StatelessWidget {
   const _OpcionCategoria(
       {required this.categoria, required this.elegida, required this.onTap});
@@ -188,11 +308,11 @@ class _OpcionCategoria extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(categoria.codigo.etiqueta,
+                    Text(categoria.nombre,
                         style: tituloFixa(16, color: FixaColores.tinta)),
                     const SizedBox(height: 3),
                     Text(
-                      categoria.unidadVisible,
+                      categoria.unidad,
                       style: const TextStyle(
                           fontSize: 13,
                           color: FixaColores.tinta2,

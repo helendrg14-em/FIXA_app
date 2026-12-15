@@ -19,9 +19,9 @@ class TarjetaReporte extends StatelessWidget {
   Widget build(BuildContext context) {
     final detalle = seguimiento;
     final categoriaApi = detalle?.categoria ?? credenciales.categoria ?? '';
-    final categoria = categoriaPorNombre(categoriaApi);
-    final titulo = categoria?.etiqueta ??
-        (categoriaApi.isEmpty ? 'Reporte' : categoriaApi);
+    final categoria =
+        detalle?.codigoCategoria ?? categoriaPorNombre(categoriaApi);
+    final titulo = categoriaApi.isEmpty ? 'Reporte' : categoriaApi;
     return TarjetaFixa(
       sombra: false,
       padding: const EdgeInsets.all(16),

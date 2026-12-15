@@ -177,7 +177,7 @@ class _ReportarScreenState extends State<ReportarScreen> {
       }
       final unidad = creado.unidad.isNotEmpty
           ? creado.unidad
-          : _reporte.fichaCategoria!.unidadVisible;
+          : _reporte.fichaCategoria!.unidad;
       creado = ReporteCreado(
           credenciales: creado.credenciales,
           unidad: unidad,
@@ -200,7 +200,7 @@ class _ReportarScreenState extends State<ReportarScreen> {
       1 => (
           PasoCategoria(reporte: _reporte, alCambiar: () => setState(() {})),
           () => setState(() => _paso = 2),
-          _reporte.categoria != null,
+          _reporte.categoria != null && _reporte.tipo != null,
         ),
       2 => (
           PasoFotoLugar(
@@ -320,8 +320,7 @@ class _PasoDetalle extends StatelessWidget {
                   IconoCategoria(categoria.codigo),
                   const SizedBox(width: 10),
                   Expanded(
-                    child:
-                        Text(categoria.codigo.etiqueta, style: tituloFixa(16)),
+                    child: Text(categoria.nombre, style: tituloFixa(16)),
                   ),
                 ]),
                 const SizedBox(height: 6),
@@ -337,7 +336,7 @@ class _PasoDetalle extends StatelessWidget {
                         size: 18, color: FixaColores.hojaOscura),
                     const SizedBox(width: 6),
                     Text(
-                      'Unidad: ${categoria.unidadVisible}',
+                      'Unidad: ${categoria.unidad}',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
