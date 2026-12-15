@@ -149,12 +149,30 @@ void main() {
     await _tocarEnInicio(tester, find.text('Reportar un problema'));
     await tester.pumpAndSettle();
     expect(find.text('1 de 3'), findsOneWidget);
-    for (final c in CodigoCategoria.values) {
-      expect(find.text(c.etiqueta), findsOneWidget);
-    }
+    // Los nombres y las unidades llegan del repositorio, no están escritos en la app.
+    expect(find.text('Baches y deterioro vial'), findsOneWidget);
+    expect(find.text('Fallas de alumbrado público'), findsOneWidget);
+    expect(find.text('Microbasurales y residuos'), findsOneWidget);
+    expect(find.text('EMACRUZ'), findsOneWidget);
     expect(find.text('Otro'), findsNothing);
-    await tester.tap(find.text(CodigoCategoria.alumbrado.etiqueta));
+
+    await tester.tap(find.text('Fallas de alumbrado público'));
     await tester.pumpAndSettle();
+    // Sin elegir el tipo todavía no se puede continuar.
+    expect(find.text('¿Qué tipo de problema es?'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 de 3'), findsOneWidget);
+
+    await tester.tap(find.text('Luminaria apagada'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Cuántas luminarias no funcionan?'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Una más'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Una más'));
+    await tester.pumpAndSettle();
+    expect(find.text('2'), findsOneWidget);
+
     await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
     expect(find.text('Foto y lugar'), findsOneWidget);
@@ -199,7 +217,7 @@ void main() {
     expect(leido.paso, 3);
     expect(leido.guardarEnCelular, isFalse);
     expect(leido.reporte.claveIdempotencia, 'clave-borrador');
-    expect(leido.reporte.fichaCategoria!.unidadVisible, 'Vialidad');
+    expect(leido.reporte.fichaCategoria!.unidad, 'Vialidad');
     expect(leido.reporte.direccion!.titulo, 'Av. Cañoto');
     expect(leido.reporte.descripcion, 'Bache profundo');
     expect(leido.vigente(DateTime(2026, 11, 26, 9)), isTrue);
@@ -215,7 +233,8 @@ void main() {
       ..fichaCategoria = const Categoria(
           codigo: CodigoCategoria.alumbrado,
           nombre: 'Alumbrado',
-          descripcion: 'Foco sin luz')
+          descripcion: 'Foco sin luz',
+          unidad: 'Alumbrado Público')
       ..tipo = const TipoIncidencia('alumbrado', 'Alumbrado')
       ..latitud = -17.7834
       ..longitud = -63.1821
@@ -259,7 +278,8 @@ void main() {
               const Categoria(
                   codigo: CodigoCategoria.bache,
                   nombre: 'Baches',
-                  descripcion: '')),
+                  descripcion: '',
+                  unidad: 'Obras Públicas')),
           child: const Text('Abrir'),
         ),
       ),

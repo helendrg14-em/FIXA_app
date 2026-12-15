@@ -165,7 +165,7 @@ class ApiRepositorio implements Repositorio {
       credenciales: Credenciales(
         codigo: datos['codigo'] as String,
         clave: clave,
-        categoria: reporte.categoria?.etiqueta,
+        categoria: reporte.fichaCategoria?.nombre,
         guardadoEl: DateTime.now(),
       ),
       unidad: datos['unidad'] as String? ?? '',

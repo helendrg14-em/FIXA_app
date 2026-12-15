@@ -8,6 +8,12 @@ class MockRepositorio implements Repositorio {
   final _reportes = <String, (Credenciales, Seguimiento)>{};
   int _correlativo = 417;
 
+  static const _nombres = {
+    CodigoCategoria.bache: 'Baches y deterioro vial',
+    CodigoCategoria.alumbrado: 'Fallas de alumbrado público',
+    CodigoCategoria.residuos: 'Microbasurales y residuos',
+  };
+
   static const _unidades = {
     CodigoCategoria.bache: 'Secretaría Municipal de Obras Públicas',
     CodigoCategoria.alumbrado: 'UOD de Alumbrado Público',
@@ -43,8 +49,9 @@ class MockRepositorio implements Repositorio {
       for (final c in CodigoCategoria.values)
         Categoria(
             codigo: c,
-            nombre: c.etiqueta,
-            descripcion: 'Lo arregla ${_unidades[c]}.'),
+            nombre: _nombres[c]!,
+            descripcion: 'Lo arregla ${_unidades[c]}.',
+            unidad: _unidades[c]!),
     ];
   }
 
@@ -59,13 +66,15 @@ class MockRepositorio implements Repositorio {
       CodigoCategoria categoria, double latitud, double longitud) async {
     await _espera();
     if (categoria != CodigoCategoria.bache) return [];
-    return const [
+    return [
       CasoCercano(
           casoId: 12,
           estado: 'En revisión',
           tipo: 'Bache',
           distanciaMetros: 40,
-          vecinosQueReportaron: 2)
+          vecinosQueReportaron: 2,
+          latitud: latitud + 0.0003,
+          longitud: longitud)
     ];
   }
 
@@ -78,7 +87,7 @@ class MockRepositorio implements Repositorio {
     return Credenciales(
       codigo: 'FX-2026-${_correlativo.toString().padLeft(6, '0')}',
       clave: '${clave.substring(0, 3)}-${clave.substring(3)}',
-      categoria: categoria.etiqueta,
+      categoria: _nombres[categoria],
       guardadoEl: DateTime.now(),
     );
   }
@@ -93,7 +102,8 @@ class MockRepositorio implements Repositorio {
       Seguimiento(
         codigo: credenciales.codigo,
         estado: const EstadoCaso('Recibida'),
-        categoria: categoria.etiqueta,
+        categoria: _nombres[categoria]!,
+        codigoCategoria: categoria,
         unidad: _unidades[categoria],
         fechaRegistro: DateTime.now(),
       ),

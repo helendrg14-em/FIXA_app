@@ -27,6 +27,7 @@ class MapaScreen extends StatefulWidget {
 class _MapaScreenState extends State<MapaScreen> {
   final _mapa = MapController();
   CodigoCategoria? _filtro;
+  List<Categoria> _categorias = [];
   List<PuntoMapa> _puntos = [];
   PuntoMapa? _seleccionado;
   LatLng? _marcado;
@@ -38,8 +39,24 @@ class _MapaScreenState extends State<MapaScreen> {
   @override
   void initState() {
     super.initState();
+    _cargarCategorias();
     _cargar();
   }
+
+  /// Los filtros y los nombres de los pines salen de las categorías de la API.
+  Future<void> _cargarCategorias() async {
+    try {
+      final categorias =
+          await context.read<MisReportes>().repositorio.categorias();
+      if (mounted) setState(() => _categorias = categorias);
+    } on FixaError {
+      // Sin categorías el mapa sigue funcionando con el filtro «Todos».
+    }
+  }
+
+  String _nombreDe(CodigoCategoria? codigo) =>
+      _categorias.where((c) => c.codigo == codigo).firstOrNull?.nombre ??
+      'Reporte';
 
   @override
   void dispose() {
@@ -135,11 +152,11 @@ class _MapaScreenState extends State<MapaScreen> {
                     texto: 'Todos',
                     activo: _filtro == null,
                     onTap: () => _filtrar(null)),
-                for (final c in CodigoCategoria.values)
+                for (final categoria in _categorias)
                   FiltroFixa(
-                      texto: c.corta,
-                      activo: _filtro == c,
-                      onTap: () => _filtrar(c)),
+                      texto: categoria.nombre,
+                      activo: _filtro == categoria.codigo,
+                      onTap: () => _filtrar(categoria.codigo)),
               ],
             ),
             const SizedBox(height: 9),
@@ -169,6 +186,7 @@ class _MapaScreenState extends State<MapaScreen> {
                             alignment: Alignment.topCenter,
                             child: _PinReporte(
                               punto: punto,
+                              nombre: _nombreDe(punto.categoria),
                               onTap: () => _seleccionar(punto),
                             ),
                           ),
@@ -180,7 +198,9 @@ class _MapaScreenState extends State<MapaScreen> {
                             width: _GloboReporte.ancho,
                             height: _GloboReporte.alto,
                             alignment: Alignment.topCenter,
-                            child: _GloboReporte(punto: seleccionado),
+                            child: _GloboReporte(
+                                punto: seleccionado,
+                                nombre: _nombreDe(seleccionado.categoria)),
                           ),
                         if (_marcado case final marcado?)
                           Marker(
@@ -241,14 +261,16 @@ class _MapaScreenState extends State<MapaScreen> {
 }
 
 class _PinReporte extends StatelessWidget {
-  const _PinReporte({required this.punto, required this.onTap});
+  const _PinReporte(
+      {required this.punto, required this.nombre, required this.onTap});
   final PuntoMapa punto;
+  final String nombre;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: punto.categoria?.etiqueta ?? 'Reporte',
+      label: nombre,
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -262,8 +284,9 @@ class _PinReporte extends StatelessWidget {
 /// Globo que aparece sobre el pin tocado, como en una app de mapas: foto arriba,
 /// categoría y estado abajo, con una punta que señala el pin.
 class _GloboReporte extends StatelessWidget {
-  const _GloboReporte({required this.punto});
+  const _GloboReporte({required this.punto, required this.nombre});
   final PuntoMapa punto;
+  final String nombre;
 
   static const ancho = 220.0;
   static const _altoFoto = 112.0;
@@ -304,7 +327,7 @@ class _GloboReporte extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(punto.categoria?.etiqueta ?? 'Reporte',
+                              Text(nombre,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: tituloFixa(15)),

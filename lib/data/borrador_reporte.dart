@@ -82,9 +82,9 @@ class Borrador {
           ..categoria = codigo
           ..fichaCategoria = Categoria(
             codigo: codigo,
-            nombre: c['nombre'] as String? ?? codigo.etiqueta,
+            nombre: c['nombre'] as String? ?? '',
             descripcion: c['descripcion'] as String? ?? '',
-            unidad: c['unidad'] as String?,
+            unidad: c['unidad'] as String? ?? '',
           );
       }
     }
