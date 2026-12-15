@@ -52,9 +52,22 @@ class _BloqueConformidadState extends State<BloqueConformidad> {
     }
   }
 
+  /// Ya respondió que no quedó bien: solo falta pedir la revisión, sin volver a responder.
+  Future<void> _soloPedirRevision() async {
+    final mis = context.read<MisReportes>();
+    setState(() => _enviando = true);
+    try {
+      await _pedirRevision();
+      await mis.actualizarUno(widget.credenciales);
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasta = widget.seguimiento.revisionDisponibleHasta;
+    final yaRespondioQueNo = widget.seguimiento.conformidad == false;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -63,20 +76,28 @@ class _BloqueConformidadState extends State<BloqueConformidad> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-              'El supervisor cerró el caso con foto del trabajo. ¿Quedó bien?',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          Text(
+              yaRespondioQueNo
+                  ? 'Dijiste que no quedó bien. Cuéntanos qué pasó para revisar el cierre.'
+                  : 'El supervisor cerró el caso con foto del trabajo. ¿Quedó bien?',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
           const SizedBox(height: 12),
           // Uno debajo del otro: lado a lado el texto se partía en dos líneas.
-          FilledButton(
-            onPressed: _enviando ? null : () => _responder(true),
-            style:
-                FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            child: const Text('Sí, quedó bien'),
-          ),
-          const SizedBox(height: 10),
+          if (!yaRespondioQueNo) ...[
+            FilledButton(
+              onPressed: _enviando ? null : () => _responder(true),
+              style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52)),
+              child: const Text('Sí, quedó bien'),
+            ),
+            const SizedBox(height: 10),
+          ],
           OutlinedButton(
-            onPressed: _enviando ? null : () => _responder(false),
+            onPressed: _enviando
+                ? null
+                : () => yaRespondioQueNo
+                    ? _soloPedirRevision()
+                    : _responder(false),
             style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(52),
                 side: const BorderSide(color: FixaColores.linea)),

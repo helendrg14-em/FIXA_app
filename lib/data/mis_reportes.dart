@@ -77,15 +77,28 @@ class MisReportes extends ChangeNotifier {
   Future<Credenciales?> recuperarComprobante(String codigo) async {
     await cargar();
     final pendiente = await _almacen.leerComprobante();
-    return credencialesDe(codigo) ??
-        (pendiente?.codigo == codigo ? pendiente : null);
+    // El comprobante pendiente es el más reciente: su clave reemplaza a una guardada antes.
+    return (pendiente?.codigo == codigo ? pendiente : null) ??
+        credencialesDe(codigo);
   }
 
-  Future<void> guardar(Credenciales credenciales) => _escribir(
-        () => tiene(credenciales.codigo)
-            ? _guardados
-            : [credenciales, ..._guardados],
-      );
+  /// Si el código ya estaba guardado con otra clave, se cambia por la nueva: al reintentar un
+  /// envío la API puede entregar una clave nueva y la anterior deja de servir.
+  Future<void> guardar(Credenciales credenciales) => _escribir(() {
+        final anterior = credencialesDe(credenciales.codigo);
+        if (anterior == null) return [credenciales, ..._guardados];
+        if (anterior.clave == credenciales.clave) return _guardados;
+        final actualizada = Credenciales(
+          codigo: credenciales.codigo,
+          clave: credenciales.clave,
+          categoria: credenciales.categoria ?? anterior.categoria,
+          guardadoEl: anterior.guardadoEl ?? credenciales.guardadoEl,
+        );
+        return [
+          for (final c in _guardados)
+            c.codigo == credenciales.codigo ? actualizada : c
+        ];
+      });
 
   Future<void> guardarConsulta(
       Credenciales credenciales, Seguimiento seguimiento) async {
