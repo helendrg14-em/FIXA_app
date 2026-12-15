@@ -165,6 +165,12 @@ class Seguimiento {
       revisionDisponibleHasta != null &&
       ahora.isBefore(revisionDisponibleHasta!);
 
+  /// Si el vecino todavía tiene algo que responder: confirmar la solución o, si dijo que no
+  /// quedó bien y aún no pidió la revisión (canceló o falló el envío), pedirla.
+  bool faltaResponderCierre(DateTime ahora) =>
+      puedeResponderCierre(ahora) &&
+      (conformidad == null || (conformidad == false && revisionEstado == null));
+
   factory Seguimiento.desdeJson(Map<String, dynamic> json) {
     final revision = json['revision'] as Map<String, dynamic>?;
     return Seguimiento(

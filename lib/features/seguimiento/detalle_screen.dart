@@ -185,8 +185,7 @@ class _DetalleScreenState extends State<DetalleScreen> {
                         tipo: TipoAviso.atencion,
                       ),
                     ],
-                    if (s.puedeResponderCierre(DateTime.now()) &&
-                        s.conformidad == null) ...[
+                    if (s.faltaResponderCierre(DateTime.now())) ...[
                       const SizedBox(height: 16),
                       BloqueConformidad(credenciales: c, seguimiento: s),
                     ],

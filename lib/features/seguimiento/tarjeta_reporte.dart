@@ -63,8 +63,7 @@ class TarjetaReporte extends StatelessWidget {
               ),
               // Solo queda el aviso que pide una acción al vecino.
               if (detalle.revisionDisponibleHasta case final limite?
-                  when detalle.puedeResponderCierre(DateTime.now()) &&
-                      detalle.conformidad == null) ...[
+                  when detalle.faltaResponderCierre(DateTime.now())) ...[
                 const SizedBox(height: 6),
                 Text('Revisa el cierre hasta el ${fechaCorta(limite)}.',
                     style: const TextStyle(
