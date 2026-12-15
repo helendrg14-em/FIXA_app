@@ -7,10 +7,11 @@ import '../../data/modelos.dart';
 import '../../data/notificaciones_fcm.dart';
 import '../../data/repositorio.dart';
 import '../../ui/comunes.dart';
+import '../../ui/foto_reporte.dart';
 import '../../ui/icono_categoria.dart';
 import 'conformidad.dart';
 
-/// Detalle de un reporte guardado: etapa, unidad, fechas y conformidad.
+/// Detalle de un reporte guardado: etapa, unidad, fechas, fotos del cierre y conformidad.
 class DetalleScreen extends StatefulWidget {
   const DetalleScreen({super.key, required this.codigo, this.acceso});
   final String codigo;
@@ -137,7 +138,9 @@ class _DetalleScreenState extends State<DetalleScreen> {
                   if (error != null) Aviso(texto: error, tipo: TipoAviso.error),
                   if (s != null) ...[
                     Row(children: [
-                      IconoCategoria(categoriaPorNombre(s.categoria), size: 28),
+                      IconoCategoria(
+                          s.codigoCategoria ?? categoriaPorNombre(s.categoria),
+                          size: 28),
                       const SizedBox(width: 10),
                       Expanded(child: Text(s.categoria, style: tituloFixa(24))),
                     ]),
@@ -161,13 +164,36 @@ class _DetalleScreenState extends State<DetalleScreen> {
                     ],
                     const SizedBox(height: 16),
                     TarjetaFixa(child: _Recorrido(estado: s.estado)),
-                    if (s.fechaCierre != null || s.conformidad != null)
-                      const SizedBox(height: 8),
+                    const SizedBox(height: 8),
+                    if (s.unidad case final unidad? when unidad.isNotEmpty)
+                      _Fila(
+                          icono: Icons.apartment_outlined,
+                          titulo: 'Lo atiende',
+                          valor: unidad),
+                    _Fila(
+                        icono: Icons.event_outlined,
+                        titulo: 'Reportado el',
+                        valor: fecha(s.fechaRegistro)),
                     if (s.fechaCierre != null)
                       _Fila(
                           icono: Icons.task_alt,
                           titulo: 'Cerrado el',
                           valor: fecha(s.fechaCierre!)),
+                    if (s.fotosCierre.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text('Foto del trabajo terminado', style: tituloFixa(16)),
+                      const SizedBox(height: 8),
+                      for (final foto in s.fotosCierre) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: AspectRatio(
+                              aspectRatio: 1.6,
+                              child: FotoReporte(
+                                  url: foto, semantica: 'Foto del trabajo')),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ],
                     if (s.conformidad != null)
                       _Fila(
                         icono: s.conformidad!
